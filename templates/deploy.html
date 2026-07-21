@@ -1,0 +1,277 @@
+{% extends "base.html" %}
+
+{% block title %}Deploy Bot{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <h2 class="text-center fw-bold mb-1">
+        <i class="fas fa-rocket me-2 text-purple"></i>Deploy Your Bot
+    </h2>
+    <p class="text-center text-muted mb-4">Follow the three steps below to deploy your Telegram bot</p>
+
+    <!-- Progress Steps -->
+    <div class="step-container">
+        <div class="step-badge" id="stepBadge1">
+            <span>1</span> Credentials
+        </div>
+        <div class="step-badge" id="stepBadge2">
+            <span>2</span> Send OTP
+        </div>
+        <div class="step-badge" id="stepBadge3">
+            <span>3</span> Verify
+        </div>
+    </div>
+
+    <!-- Step 1: Credentials -->
+    <div class="deploy-section active-section fade-in" id="step1Section">
+        <h4 class="fw-bold mb-3">
+            <span class="text-purple me-2">Step 1:</span> Enter Telegram Credentials
+        </h4>
+        <div id="deployError" class="alert alert-danger-custom d-none"></div>
+        <div id="deploySuccess" class="alert alert-success-custom d-none"></div>
+        <form id="deployForm" onsubmit="return handleDeploy(event)">
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <label class="form-label-dark">Bot Name</label>
+                    <input type="text" class="form-control form-control-dark" id="botName" 
+                           placeholder="my-cool-bot" required pattern="[a-zA-Z0-9_-]+">
+                    <small class="text-muted">Letters, numbers, hyphens, underscores only</small>
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label-dark">Phone Number</label>
+                    <input type="text" class="form-control form-control-dark" id="botPhone" 
+                           placeholder="+1234567890" required>
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label-dark">API ID</label>
+                    <input type="number" class="form-control form-control-dark" id="botApiId" 
+                           placeholder="12345678" required>
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label-dark">API Hash</label>
+                    <input type="text" class="form-control form-control-dark" id="botApiHash" 
+                           placeholder="abcdef1234567890" required>
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label-dark">Sudo User ID</label>
+                    <input type="number" class="form-control form-control-dark" id="sudoUser" 
+                           placeholder="123456789" required>
+                    <small class="text-muted">Your Telegram user ID</small>
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label-dark">Bot Token <span class="text-muted">(optional)</span></label>
+                    <input type="text" class="form-control form-control-dark" id="botToken" 
+                           placeholder="1234567890:ABCdefGhIJKlmnOpQrsTUVwxyz">
+                </div>
+            </div>
+            <div class="mt-4 text-end">
+                <button type="submit" class="btn btn-purple btn-lg" id="deployBtn">
+                    <i class="fas fa-rocket me-2"></i>Deploy Bot
+                </button>
+            </div>
+        </form>
+    </div>
+
+    <!-- Step 2: Send OTP -->
+    <div class="deploy-section hidden-section" id="step2Section">
+        <h4 class="fw-bold mb-3">
+            <span class="text-cyan me-2">Step 2:</span> Send OTP Code
+        </h4>
+        <p class="text-muted mb-3">
+            Your bot is installed! Now we need to start it and send the Telegram OTP code.
+        </p>
+        <div class="bg-dark rounded p-3 mb-3" style="border: 1px solid var(--border);">
+            <div class="mb-2">
+                <span class="text-muted">Bot Name:</span> 
+                <strong id="otpBotName" class="text-purple"></strong>
+            </div>
+            <div>
+                <span class="text-muted">Phone:</span> 
+                <strong id="otpPhone" class="text-cyan"></strong>
+            </div>
+        </div>
+        <div id="startError" class="alert alert-danger-custom d-none"></div>
+        <div id="startSuccess" class="alert alert-success-custom d-none"></div>
+        <button class="btn btn-cyan btn-lg" id="sendOtpBtn" onclick="sendOtp()">
+            <i class="fas fa-paper-plane me-2"></i>Send OTP Code
+        </button>
+        <small class="d-block mt-2 text-muted">
+            This will start the bot process and automatically send your phone number to Telegram.
+        </small>
+    </div>
+
+    <!-- Step 3: Verify OTP -->
+    <div class="deploy-section hidden-section" id="step3Section">
+        <h4 class="fw-bold mb-3">
+            <span class="text-green me-2">Step 3:</span> Verify OTP
+        </h4>
+        <p class="text-muted mb-3">
+            Telegram has sent a verification code to 
+            <strong class="text-cyan" id="verifyPhone"></strong>.
+            Enter it below:
+        </p>
+        <div id="verifyError" class="alert alert-danger-custom d-none"></div>
+        <div class="row g-3 align-items-end">
+            <div class="col-md-6">
+                <label class="form-label-dark">Verification Code</label>
+                <input type="text" class="form-control form-control-dark" id="otpCode" 
+                       placeholder="12345" maxlength="5" pattern="[0-9]{4,5}" required
+                       style="font-size: 1.5rem; letter-spacing: 0.5rem; text-align: center;">
+            </div>
+            <div class="col-md-6">
+                <button class="btn btn-purple btn-lg" id="verifyBtn" onclick="verifyOtp()">
+                    <i class="fas fa-check-circle me-2"></i>Verify & Start
+                </button>
+            </div>
+        </div>
+        <div class="mt-3">
+            <a href="#" class="text-muted" onclick="sendOtp(); return false;">
+                <i class="fas fa-redo me-1"></i>Resend Code
+            </a>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    let currentBotId = null;
+    let currentBotName = '';
+
+    function updateStepBadges(completedStep) {
+        for (let i = 1; i <= 3; i++) {
+            const badge = document.getElementById('stepBadge' + i);
+            badge.classList.remove('completed', 'active', 'future');
+            if (i < completedStep) {
+                badge.classList.add('completed');
+            } else if (i === completedStep) {
+                badge.classList.add('active');
+            } else {
+                badge.classList.add('future');
+            }
+        }
+    }
+
+    function showError(elementId, msg) {
+        const el = document.getElementById(elementId);
+        el.textContent = msg;
+        el.classList.remove('d-none');
+    }
+
+    function hideError(elementId) {
+        document.getElementById(elementId).classList.add('d-none');
+    }
+
+    async function handleDeploy(e) {
+        e.preventDefault();
+        hideError('deployError');
+        hideError('deploySuccess');
+        const btn = document.getElementById('deployBtn');
+        btn.disabled = true;
+        btn.innerHTML = '<span class="spinner-border spinner-border-custom me-2"></span>Deploying...';
+        
+        try {
+            const res = await fetch('/api/deploy', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({
+                    name: document.getElementById('botName').value.trim(),
+                    apiId: document.getElementById('botApiId').value,
+                    apiHash: document.getElementById('botApiHash').value.trim(),
+                    phone: document.getElementById('botPhone').value.trim(),
+                    sudoUser: document.getElementById('sudoUser').value,
+                    botToken: document.getElementById('botToken').value.trim()
+                })
+            });
+            const data = await res.json();
+            
+            if (data.success) {
+                currentBotId = data.bot_id;
+                currentBotName = data.bot_name;
+                document.getElementById('otpBotName').textContent = currentBotName;
+                document.getElementById('otpPhone').textContent = data.phone;
+                document.getElementById('verifyPhone').textContent = data.phone;
+                
+                // Move to step 2
+                document.getElementById('step1Section').classList.add('hidden-section');
+                document.getElementById('step1Section').classList.remove('active-section');
+                document.getElementById('step2Section').classList.remove('hidden-section');
+                document.getElementById('step2Section').classList.add('active-section', 'fade-in');
+                updateStepBadges(2);
+            } else {
+                showError('deployError', data.error || 'Deployment failed');
+            }
+        } catch(err) {
+            showError('deployError', 'Network error: ' + err.message);
+        }
+        
+        btn.disabled = false;
+        btn.innerHTML = '<i class="fas fa-rocket me-2"></i>Deploy Bot';
+        return false;
+    }
+
+    async function sendOtp() {
+        hideError('startError');
+        const btn = document.getElementById('sendOtpBtn');
+        btn.disabled = true;
+        btn.innerHTML = '<span class="spinner-border spinner-border-custom me-2"></span>Starting bot...';
+        
+        try {
+            const res = await fetch('/api/bot/' + currentBotId + '/start', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'}
+            });
+            const data = await res.json();
+            
+            if (data.success) {
+                // Move to step 3
+                document.getElementById('step2Section').classList.add('hidden-section');
+                document.getElementById('step2Section').classList.remove('active-section');
+                document.getElementById('step3Section').classList.remove('hidden-section');
+                document.getElementById('step3Section').classList.add('active-section', 'fade-in');
+                updateStepBadges(3);
+            } else {
+                showError('startError', data.error || 'Failed to start bot');
+            }
+        } catch(err) {
+            showError('startError', 'Network error: ' + err.message);
+        }
+        
+        btn.disabled = false;
+        btn.innerHTML = '<i class="fas fa-paper-plane me-2"></i>Send OTP Code';
+    }
+
+    async function verifyOtp() {
+        hideError('verifyError');
+        const code = document.getElementById('otpCode').value.trim();
+        if (!code || code.length < 4) {
+            showError('verifyError', 'Please enter a valid code (4-5 digits)');
+            return;
+        }
+        
+        const btn = document.getElementById('verifyBtn');
+        btn.disabled = true;
+        btn.innerHTML = '<span class="spinner-border spinner-border-custom me-2"></span>Verifying...';
+        
+        try {
+            const res = await fetch('/api/bot/' + currentBotId + '/otp', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({ code: code })
+            });
+            const data = await res.json();
+            
+            if (data.success) {
+                window.location.href = '/dashboard';
+            } else {
+                showError('verifyError', data.error || 'Verification failed');
+            }
+        } catch(err) {
+            showError('verifyError', 'Network error: ' + err.message);
+        }
+        
+        btn.disabled = false;
+        btn.innerHTML = '<i class="fas fa-check-circle me-2"></i>Verify & Start';
+    }
+</script>
+{% endblock %}

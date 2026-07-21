@@ -1,0 +1,190 @@
+{% extends "base.html" %}
+
+{% block title %}Home{% endblock %}
+
+{% block content %}
+<!-- Hero Section -->
+<section class="hero">
+    <div class="container">
+        <h1 class="mb-3">
+            Deploy Your Telegram Bot<br>
+            <span class="gradient-text">in One Click</span>
+        </h1>
+        <p>
+            Zero setup required. Just enter your Telegram API credentials, 
+            click deploy, and your bot goes live instantly. 24/7 uptime guaranteed.
+        </p>
+        <div class="d-flex gap-3 justify-content-center flex-wrap">
+            <a href="#" class="btn btn-purple btn-lg" data-bs-toggle="modal" data-bs-target="#signupModal">
+                <i class="fas fa-rocket me-2"></i>Get Started Free
+            </a>
+            <a href="#" class="btn btn-outline-purple btn-lg" data-bs-toggle="modal" data-bs-target="#loginModal">
+                <i class="fas fa-sign-in-alt me-2"></i>Sign In
+            </a>
+        </div>
+    </div>
+</section>
+
+<!-- Live Stats -->
+<section class="py-4">
+    <div class="container">
+        <div class="row g-3 justify-content-center">
+            <div class="col-md-3 col-6">
+                <div class="stat-card">
+                    <div class="stat-number text-purple" id="statBots">{{ stats.get('total_bots', 0) }}</div>
+                    <div class="stat-label">Total Bots</div>
+                </div>
+            </div>
+            <div class="col-md-3 col-6">
+                <div class="stat-card">
+                    <div class="stat-number text-green" id="statRunning">{{ stats.get('running_bots', 0) }}</div>
+                    <div class="stat-label">Running</div>
+                </div>
+            </div>
+            <div class="col-md-3 col-6">
+                <div class="stat-card">
+                    <div class="stat-number text-cyan" id="statUsers">{{ stats.get('total_users', 0) }}</div>
+                    <div class="stat-label">Users</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- How It Works -->
+<section class="py-5">
+    <div class="container">
+        <h2 class="text-center mb-2 fw-bold">How It Works</h2>
+        <p class="text-center text-muted mb-5">Three simple steps to deploy your bot</p>
+        <div class="row how-it-works">
+            <div class="col-md-4">
+                <div class="step">
+                    <div class="step-number purple">1</div>
+                    <h5 class="fw-bold">Sign Up</h5>
+                    <p class="text-muted">Create your free account in seconds. No credit card needed.</p>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="step">
+                    <div class="step-number cyan">2</div>
+                    <h5 class="fw-bold">Enter Credentials</h5>
+                    <p class="text-muted">Enter your Telegram API ID, hash, and phone number.</p>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="step">
+                    <div class="step-number green">3</div>
+                    <h5 class="fw-bold">Click Deploy</h5>
+                    <p class="text-muted">Verify OTP and your bot is live. That's it!</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Features -->
+<section class="py-5">
+    <div class="container">
+        <h2 class="text-center mb-2 fw-bold">Features</h2>
+        <p class="text-center text-muted mb-5">Everything you need for a powerful Telegram bot</p>
+        <div class="row g-4">
+            <div class="col-md-4 col-sm-6">
+                <div class="card card-dark h-100">
+                    <div class="card-body">
+                        <div class="card-icon purple">
+                            <i class="fas fa-rocket"></i>
+                        </div>
+                        <h5 class="card-title">One-Click Deploy</h5>
+                        <p class="card-text">No server setup required. Deploy your bot with a single click and have it running in minutes.</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4 col-sm-6">
+                <div class="card card-dark h-100">
+                    <div class="card-body">
+                        <div class="card-icon cyan">
+                            <i class="fas fa-download"></i>
+                        </div>
+                        <h5 class="card-title">Media Downloader</h5>
+                        <p class="card-text">Download videos, audio, and media from 1000+ platforms with yt-dlp integration.</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4 col-sm-6">
+                <div class="card card-dark h-100">
+                    <div class="card-body">
+                        <div class="card-icon green">
+                            <i class="fas fa-shield-halved"></i>
+                        </div>
+                        <h5 class="card-title">Auto Mod</h5>
+                        <p class="card-text">Automatic moderation tools to keep your Telegram groups clean and safe.</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4 col-sm-6">
+                <div class="card card-dark h-100">
+                    <div class="card-body">
+                        <div class="card-icon purple">
+                            <i class="fas fa-eye"></i>
+                        </div>
+                        <h5 class="card-title">View-Once Saver</h5>
+                        <p class="card-text">Automatically save view-once media so you never lose important content.</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4 col-sm-6">
+                <div class="card card-dark h-100">
+                    <div class="card-body">
+                        <div class="card-icon cyan">
+                            <i class="fas fa-brain"></i>
+                        </div>
+                        <h5 class="card-title">GPT Chat</h5>
+                        <p class="card-text">Built-in AI chat powered by GPT. Smart conversations right in your Telegram bot.</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4 col-sm-6">
+                <div class="card card-dark h-100">
+                    <div class="card-body">
+                        <div class="card-icon green">
+                            <i class="fas fa-clock"></i>
+                        </div>
+                        <h5 class="card-title">24/7 Uptime</h5>
+                        <p class="card-text">Your bot runs non-stop. Managed processes ensure maximum uptime and reliability.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- CTA -->
+<section class="py-5">
+    <div class="container text-center">
+        <div class="deploy-section" style="border-color: var(--purple); max-width: 700px; margin: 0 auto;">
+            <h3 class="fw-bold mb-3">Ready to Deploy?</h3>
+            <p class="text-muted mb-4">Join thousands of users running their Telegram bots on BotHub</p>
+            <a href="#" class="btn btn-purple btn-lg" data-bs-toggle="modal" data-bs-target="#signupModal">
+                <i class="fas fa-rocket me-2"></i>Get Started Free
+            </a>
+        </div>
+    </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    // Auto-refresh stats
+    setInterval(async () => {
+        try {
+            const res = await fetch('/api/stats');
+            const data = await res.json();
+            if (data.success) {
+                document.getElementById('statBots').textContent = data.stats.total_bots;
+                document.getElementById('statRunning').textContent = data.stats.running_bots;
+                document.getElementById('statUsers').textContent = data.stats.total_users;
+            }
+        } catch(e) {}
+    }, 10000);
+</script>
+{% endblock %}

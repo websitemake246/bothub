@@ -1,0 +1,558 @@
+/* BotHub - Dark Cyberpunk Theme */
+:root {
+    --bg-primary: #09090b;
+    --bg-secondary: #111113;
+    --bg-card: #18181b;
+    --purple: #a855f7;
+    --purple-dark: #7c3aed;
+    --cyan: #06b6d4;
+    --cyan-dark: #0891b2;
+    --green: #22c55e;
+    --red: #ef4444;
+    --yellow: #eab308;
+    --text-primary: #fafafa;
+    --text-secondary: #a1a1aa;
+    --border: #27272a;
+    --glow-purple: 0 0 20px rgba(168, 85, 247, 0.3);
+    --glow-cyan: 0 0 20px rgba(6, 182, 212, 0.3);
+}
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    background-color: var(--bg-primary);
+    color: var(--text-primary);
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    min-height: 100vh;
+}
+
+/* Navbar */
+.navbar-custom {
+    background-color: var(--bg-secondary) !important;
+    border-bottom: 1px solid var(--border);
+    padding: 0.75rem 0;
+}
+
+.navbar-brand-custom {
+    font-weight: 700;
+    font-size: 1.4rem;
+    background: linear-gradient(135deg, var(--purple), var(--cyan));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+}
+
+.navbar-custom .nav-link {
+    color: var(--text-secondary) !important;
+    transition: color 0.2s;
+    font-weight: 500;
+}
+
+.navbar-custom .nav-link:hover,
+.navbar-custom .nav-link.active {
+    color: var(--purple) !important;
+}
+
+/* Hero Section */
+.hero {
+    padding: 5rem 0 3rem;
+    text-align: center;
+    background: radial-gradient(ellipse at center, rgba(168, 85, 247, 0.08) 0%, transparent 70%);
+}
+
+.hero h1 {
+    font-size: 3.2rem;
+    font-weight: 800;
+    margin-bottom: 1rem;
+    line-height: 1.1;
+}
+
+.hero h1 .gradient-text {
+    background: linear-gradient(135deg, var(--purple), var(--cyan));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+}
+
+.hero p {
+    font-size: 1.2rem;
+    color: var(--text-secondary);
+    max-width: 600px;
+    margin: 0 auto 2rem;
+}
+
+/* Buttons */
+.btn-purple {
+    background: linear-gradient(135deg, var(--purple), var(--purple-dark));
+    color: white;
+    border: none;
+    padding: 0.75rem 2rem;
+    border-radius: 0.5rem;
+    font-weight: 600;
+    transition: all 0.3s;
+    box-shadow: var(--glow-purple);
+}
+
+.btn-purple:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 0 30px rgba(168, 85, 247, 0.5);
+    color: white;
+}
+
+.btn-cyan {
+    background: linear-gradient(135deg, var(--cyan), var(--cyan-dark));
+    color: white;
+    border: none;
+    padding: 0.75rem 2rem;
+    border-radius: 0.5rem;
+    font-weight: 600;
+    transition: all 0.3s;
+    box-shadow: var(--glow-cyan);
+}
+
+.btn-cyan:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 0 30px rgba(6, 182, 212, 0.5);
+    color: white;
+}
+
+.btn-outline-purple {
+    border: 2px solid var(--purple);
+    color: var(--purple);
+    background: transparent;
+    padding: 0.75rem 2rem;
+    border-radius: 0.5rem;
+    font-weight: 600;
+    transition: all 0.3s;
+}
+
+.btn-outline-purple:hover {
+    background: var(--purple);
+    color: white;
+    transform: translateY(-2px);
+}
+
+.btn-sm-action {
+    padding: 0.3rem 0.75rem;
+    font-size: 0.8rem;
+    border-radius: 0.375rem;
+    font-weight: 500;
+}
+
+/* Cards */
+.card-dark {
+    background-color: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 0.75rem;
+    transition: all 0.3s;
+    color: var(--text-primary);
+}
+
+.card-dark:hover {
+    border-color: var(--purple);
+    box-shadow: var(--glow-purple);
+    transform: translateY(-4px);
+}
+
+.card-dark .card-title {
+    color: var(--text-primary);
+    font-weight: 700;
+}
+
+.card-dark .card-text {
+    color: var(--text-secondary);
+}
+
+.card-icon {
+    width: 60px;
+    height: 60px;
+    border-radius: 0.75rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.5rem;
+    margin-bottom: 1rem;
+}
+
+.card-icon.purple {
+    background: rgba(168, 85, 247, 0.15);
+    color: var(--purple);
+}
+
+.card-icon.cyan {
+    background: rgba(6, 182, 212, 0.15);
+    color: var(--cyan);
+}
+
+.card-icon.green {
+    background: rgba(34, 197, 94, 0.15);
+    color: var(--green);
+}
+
+/* Steps */
+.step-container {
+    display: flex;
+    justify-content: center;
+    gap: 1rem;
+    margin: 2rem 0;
+    flex-wrap: wrap;
+}
+
+.step-badge {
+    padding: 0.5rem 1.5rem;
+    border-radius: 2rem;
+    font-weight: 600;
+    font-size: 0.9rem;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    transition: all 0.3s;
+}
+
+.step-badge.completed {
+    background: rgba(34, 197, 94, 0.15);
+    color: var(--green);
+    border: 1px solid var(--green);
+}
+
+.step-badge.active {
+    background: rgba(168, 85, 247, 0.15);
+    color: var(--purple);
+    border: 1px solid var(--purple);
+    box-shadow: var(--glow-purple);
+}
+
+.step-badge.future {
+    background: rgba(68, 68, 72, 0.15);
+    color: var(--text-secondary);
+    border: 1px solid var(--border);
+}
+
+/* Stats */
+.stat-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 0.75rem;
+    padding: 1.5rem;
+    text-align: center;
+}
+
+.stat-card .stat-number {
+    font-size: 2.5rem;
+    font-weight: 800;
+    line-height: 1;
+}
+
+.stat-card .stat-label {
+    color: var(--text-secondary);
+    font-size: 0.9rem;
+    margin-top: 0.25rem;
+}
+
+/* Bot Cards */
+.bot-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 0.75rem;
+    padding: 1.25rem;
+    margin-bottom: 1rem;
+    transition: all 0.3s;
+}
+
+.bot-card:hover {
+    border-color: var(--purple);
+}
+
+.bot-card .bot-name {
+    font-weight: 700;
+    font-size: 1.1rem;
+    margin-bottom: 0.5rem;
+}
+
+.status-badge {
+    display: inline-block;
+    padding: 0.25rem 0.75rem;
+    border-radius: 2rem;
+    font-size: 0.75rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+}
+
+.status-badge.running {
+    background: rgba(34, 197, 94, 0.15);
+    color: var(--green);
+    border: 1px solid var(--green);
+}
+
+.status-badge.stopped {
+    background: rgba(239, 68, 68, 0.15);
+    color: var(--red);
+    border: 1px solid var(--red);
+}
+
+.status-badge.installing {
+    background: rgba(234, 179, 8, 0.15);
+    color: var(--yellow);
+    border: 1px solid var(--yellow);
+}
+
+.status-badge.starting {
+    background: rgba(6, 182, 212, 0.15);
+    color: var(--cyan);
+    border: 1px solid var(--cyan);
+}
+
+/* Forms */
+.form-control-dark {
+    background-color: var(--bg-secondary);
+    border: 1px solid var(--border);
+    color: var(--text-primary);
+    padding: 0.75rem 1rem;
+    border-radius: 0.5rem;
+    transition: border-color 0.3s;
+}
+
+.form-control-dark:focus {
+    background-color: var(--bg-secondary);
+    border-color: var(--purple);
+    color: var(--text-primary);
+    box-shadow: 0 0 0 3px rgba(168, 85, 247, 0.15);
+}
+
+.form-control-dark::placeholder {
+    color: var(--text-secondary);
+}
+
+.form-label-dark {
+    color: var(--text-secondary);
+    font-weight: 500;
+    margin-bottom: 0.375rem;
+}
+
+/* Spinner */
+.spinner-border-custom {
+    width: 1.5rem;
+    height: 1.5rem;
+    border-width: 0.15em;
+    animation: spinner-border 0.75s linear infinite;
+}
+
+/* Logs Modal */
+.modal-content-dark {
+    background-color: var(--bg-card);
+    border: 1px solid var(--border);
+    color: var(--text-primary);
+}
+
+.modal-content-dark .modal-header {
+    border-bottom: 1px solid var(--border);
+}
+
+.modal-content-dark .modal-footer {
+    border-top: 1px solid var(--border);
+}
+
+.log-content {
+    background-color: var(--bg-primary);
+    border: 1px solid var(--border);
+    border-radius: 0.5rem;
+    padding: 1rem;
+    max-height: 400px;
+    overflow-y: auto;
+    font-family: 'Cascadia Code', 'Fira Code', monospace;
+    font-size: 0.85rem;
+    line-height: 1.6;
+    color: var(--green);
+    white-space: pre-wrap;
+    word-break: break-all;
+}
+
+/* Progress section */
+.deploy-section {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 0.75rem;
+    padding: 2rem;
+    margin-bottom: 1.5rem;
+    transition: all 0.3s;
+}
+
+.deploy-section.active-section {
+    border-color: var(--purple);
+    box-shadow: var(--glow-purple);
+}
+
+.deploy-section.hidden-section {
+    display: none;
+}
+
+/* How it works */
+.how-it-works .step {
+    text-align: center;
+    padding: 1.5rem;
+}
+
+.how-it-works .step-number {
+    width: 50px;
+    height: 50px;
+    border-radius: 50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.2rem;
+    font-weight: 700;
+    margin-bottom: 1rem;
+}
+
+.how-it-works .step-number.purple {
+    background: rgba(168, 85, 247, 0.15);
+    color: var(--purple);
+    border: 2px solid var(--purple);
+}
+
+.how-it-works .step-number.cyan {
+    background: rgba(6, 182, 212, 0.15);
+    color: var(--cyan);
+    border: 2px solid var(--cyan);
+}
+
+.how-it-works .step-number.green {
+    background: rgba(34, 197, 94, 0.15);
+    color: var(--green);
+    border: 2px solid var(--green);
+}
+
+/* Table */
+.table-dark-custom {
+    background-color: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 0.75rem;
+    overflow: hidden;
+}
+
+.table-dark-custom th {
+    background-color: var(--bg-secondary);
+    color: var(--text-secondary);
+    font-weight: 600;
+    text-transform: uppercase;
+    font-size: 0.75rem;
+    letter-spacing: 0.05em;
+    border-bottom: 1px solid var(--border);
+}
+
+.table-dark-custom td {
+    border-bottom: 1px solid var(--border);
+    vertical-align: middle;
+    color: var(--text-primary);
+}
+
+.table-dark-custom tr:last-child td {
+    border-bottom: none;
+}
+
+.table-dark-custom tr:hover td {
+    background-color: rgba(168, 85, 247, 0.05);
+}
+
+/* Alerts */
+.alert-custom {
+    border-radius: 0.5rem;
+    padding: 0.75rem 1rem;
+    margin-bottom: 1rem;
+    font-weight: 500;
+}
+
+.alert-success-custom {
+    background: rgba(34, 197, 94, 0.1);
+    border: 1px solid rgba(34, 197, 94, 0.3);
+    color: var(--green);
+}
+
+.alert-danger-custom {
+    background: rgba(239, 68, 68, 0.1);
+    border: 1px solid rgba(239, 68, 68, 0.3);
+    color: var(--red);
+}
+
+.alert-warning-custom {
+    background: rgba(234, 179, 8, 0.1);
+    border: 1px solid rgba(234, 179, 8, 0.3);
+    color: var(--yellow);
+}
+
+/* Footer */
+.footer {
+    background-color: var(--bg-secondary);
+    border-top: 1px solid var(--border);
+    padding: 2rem 0;
+    margin-top: 4rem;
+    color: var(--text-secondary);
+    text-align: center;
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+    .hero h1 {
+        font-size: 2rem;
+    }
+
+    .hero p {
+        font-size: 1rem;
+    }
+
+    .stat-card .stat-number {
+        font-size: 2rem;
+    }
+
+    .step-container {
+        gap: 0.5rem;
+    }
+
+    .step-badge {
+        padding: 0.4rem 1rem;
+        font-size: 0.8rem;
+    }
+}
+
+@media (max-width: 576px) {
+    .hero h1 {
+        font-size: 1.6rem;
+    }
+
+    .hero {
+        padding: 3rem 0 2rem;
+    }
+}
+
+/* Utility */
+.text-purple { color: var(--purple) !important; }
+.text-cyan { color: var(--cyan) !important; }
+.text-green { color: var(--green) !important; }
+.text-red { color: var(--red) !important; }
+.text-yellow { color: var(--yellow) !important; }
+.text-muted { color: var(--text-secondary) !important; }
+.bg-purple { background-color: rgba(168, 85, 247, 0.15) !important; }
+.bg-cyan { background-color: rgba(6, 182, 212, 0.15) !important; }
+.bg-green { background-color: rgba(34, 197, 94, 0.15) !important; }
+.bg-red { background-color: rgba(239, 68, 68, 0.15) !important; }
+.border-purple { border-color: var(--purple) !important; }
+.border-cyan { border-color: var(--cyan) !important; }
+
+/* Fade-in animation */
+.fade-in {
+    animation: fadeIn 0.5s ease-in;
+}
+
+@keyframes fadeIn {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes spinner-border {
+    to { transform: rotate(360deg); }
+}

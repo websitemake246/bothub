@@ -1,0 +1,211 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
+        <h2 class="fw-bold mb-0">
+            <i class="fas fa-chart-line me-2 text-purple"></i>My Bots
+        </h2>
+        <a href="/deploy" class="btn btn-purple">
+            <i class="fas fa-plus me-2"></i>Deploy New Bot
+        </a>
+    </div>
+
+    <!-- Stats Row -->
+    <div class="row g-3 mb-4">
+        <div class="col-md-4">
+            <div class="stat-card">
+                <div class="stat-number text-purple" id="myTotalBots">0</div>
+                <div class="stat-label">Total Bots</div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="stat-card">
+                <div class="stat-number text-green" id="myRunningBots">0</div>
+                <div class="stat-label">Running</div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="stat-card">
+                <div class="stat-number text-red" id="myStoppedBots">0</div>
+                <div class="stat-label">Stopped</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bots List -->
+    <div id="botsContainer">
+        <div class="text-center py-5" id="loadingBots">
+            <div class="spinner-border text-purple" role="status"></div>
+            <p class="text-muted mt-2">Loading bots...</p>
+        </div>
+        <div id="noBots" class="text-center py-5 d-none">
+            <i class="fas fa-robot text-muted" style="font-size: 3rem;"></i>
+            <h5 class="text-muted mt-3">No bots deployed yet</h5>
+            <p class="text-muted">Deploy your first bot to get started</p>
+            <a href="/deploy" class="btn btn-purple">
+                <i class="fas fa-rocket me-2"></i>Deploy Your First Bot
+            </a>
+        </div>
+    </div>
+
+    <div id="botsList"></div>
+</div>
+
+<!-- Logs Modal -->
+<div class="modal fade" id="logsModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content modal-content-dark">
+            <div class="modal-header">
+                <h5 class="modal-title">
+                    <i class="fas fa-file-alt me-2"></i>Logs: <span id="logsBotName" class="text-purple"></span>
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="log-content" id="logsContent">Loading logs...</div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-sm-action btn-outline-purple" onclick="refreshLogs()">
+                    <i class="fas fa-sync me-1"></i>Refresh
+                </button>
+                <button type="button" class="btn btn-sm-action btn-outline-purple" data-bs-dismiss="modal">Close</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    let currentLogsBotId = null;
+
+    async function loadBots() {
+        try {
+            const res = await fetch('/api/my-bots');
+            const data = await res.json();
+            const container = document.getElementById('botsList');
+            const noBots = document.getElementById('noBots');
+            const loading = document.getElementById('loadingBots');
+            
+            loading.classList.add('d-none');
+            
+            if (!data.success || data.bots.length === 0) {
+                noBots.classList.remove('d-none');
+                container.innerHTML = '';
+                updateStats(data.stats || {});
+                return;
+            }
+            
+            noBots.classList.add('d-none');
+            updateStats(data.stats || {});
+            
+            let html = '';
+            for (const bot of data.bots) {
+                const statusClass = bot.status || 'stopped';
+                const statusLabel = statusClass.charAt(0).toUpperCase() + statusClass.slice(1);
+                
+                let actions = '';
+                if (statusClass === 'running') {
+                    actions += `<button class="btn btn-sm-action btn-outline-danger me-1" onclick="stopBot('${bot.id}')" title="Stop">
+                        <i class="fas fa-stop me-1"></i>Stop
+                    </button>`;
+                } else if (statusClass === 'stopped' || statusClass === 'installing') {
+                    actions += `<button class="btn btn-sm-action btn-outline-purple me-1" onclick="startBot('${bot.id}')" title="Start" ${statusClass === 'installing' ? 'disabled' : ''}>
+                        <i class="fas fa-play me-1"></i>Start
+                    </button>`;
+                }
+                actions += `<button class="btn btn-sm-action btn-outline-cyan me-1" onclick="viewLogs('${bot.id}', '${bot.name}')" title="Logs">
+                    <i class="fas fa-file-alt me-1"></i>Logs
+                </button>`;
+                actions += `<button class="btn btn-sm-action btn-outline-danger" onclick="deleteBot('${bot.id}', '${bot.name}')" title="Delete">
+                    <i class="fas fa-trash me-1"></i>Delete
+                </button>`;
+                
+                html += `
+                <div class="bot-card fade-in">
+                    <div class="d-flex justify-content-between align-items-start flex-wrap gap-2">
+                        <div>
+                            <div class="bot-name">
+                                <i class="fas fa-robot me-2 text-purple"></i>${bot.name}
+                            </div>
+                            <span class="status-badge ${statusClass}">${statusLabel}</span>
+                            ${bot.uptime ? `<span class="text-muted ms-2" style="font-size: 0.8rem;"><i class="fas fa-clock me-1"></i>${bot.uptime}</span>` : ''}
+                        </div>
+                        <div class="d-flex flex-wrap gap-1">
+                            ${actions}
+                        </div>
+                    </div>
+                </div>`;
+            }
+            container.innerHTML = html;
+        } catch(err) {
+            console.error('Failed to load bots:', err);
+        }
+    }
+
+    function updateStats(stats) {
+        document.getElementById('myTotalBots').textContent = stats.total || 0;
+        document.getElementById('myRunningBots').textContent = stats.running || 0;
+        document.getElementById('myStoppedBots').textContent = stats.stopped || 0;
+    }
+
+    async function startBot(id) {
+        const res = await fetch('/api/bot/' + id + '/start', { method: 'POST', headers: {'Content-Type': 'application/json'} });
+        const data = await res.json();
+        if (data.success) {
+            setTimeout(loadBots, 1000);
+        } else {
+            alert(data.error || 'Failed to start bot');
+        }
+    }
+
+    async function stopBot(id) {
+        const res = await fetch('/api/bot/' + id + '/stop', { method: 'POST', headers: {'Content-Type': 'application/json'} });
+        const data = await res.json();
+        if (data.success) {
+            loadBots();
+        } else {
+            alert(data.error || 'Failed to stop bot');
+        }
+    }
+
+    async function deleteBot(id, name) {
+        if (!confirm('Are you sure you want to delete "' + name + '"? This cannot be undone.')) return;
+        const res = await fetch('/api/bot/' + id + '/delete', { method: 'POST', headers: {'Content-Type': 'application/json'} });
+        const data = await res.json();
+        if (data.success) {
+            loadBots();
+        } else {
+            alert(data.error || 'Failed to delete bot');
+        }
+    }
+
+    function viewLogs(id, name) {
+        currentLogsBotId = id;
+        document.getElementById('logsBotName').textContent = name;
+        document.getElementById('logsContent').textContent = 'Loading...';
+        new bootstrap.Modal(document.getElementById('logsModal')).show();
+        refreshLogs();
+    }
+
+    async function refreshLogs() {
+        if (!currentLogsBotId) return;
+        try {
+            const res = await fetch('/api/bot/' + currentLogsBotId + '/logs');
+            const data = await res.json();
+            const content = document.getElementById('logsContent');
+            content.textContent = data.logs || 'No logs available';
+            content.scrollTop = content.scrollHeight;
+        } catch(err) {
+            document.getElementById('logsContent').textContent = 'Failed to load logs';
+        }
+    }
+
+    // Load and auto-refresh
+    loadBots();
+    setInterval(loadBots, 10000);
+</script>
+{% endblock %}

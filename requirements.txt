@@ -1,0 +1,13 @@
+flask
+flask-session
+bcrypt
+requests
+gunicorn
+telethon
+python-dotenv
+aiohttp
+yt-dlp
+hachoir
+python-dateutil
+Pillow
+gTTS
