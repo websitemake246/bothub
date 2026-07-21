@@ -1,30 +1,29 @@
 #!/usr/bin/env python3
 """
-BotHub — Unified Telegram Bot Hosting Platform
-Combines website + bot runner API into one Flask app.
-All subprocess management runs locally — no inter-service HTTP calls.
+BotHub — Unified Flask App
+Combines BotHub Website + Bot Runner API into ONE application.
+All subprocess management runs locally. No external API calls.
 """
 
 import os
 import sys
 import json
 import time
+import uuid
 import signal
 import hashlib
-import secrets
 import subprocess
 import threading
-import shutil
-import uuid
+import logging
 from datetime import datetime, timezone
-from functools import wraps
 from pathlib import Path
 
-import bcrypt
 from flask import (
-    Flask, render_template, request, jsonify, session,
-    redirect, url_for, flash, abort
+    Flask, request, jsonify, session, redirect, url_for,
+    render_template, abort, send_from_directory
 )
+
+import bcrypt
 
 # ---------------------------------------------------------------------------
 # Configuration
@@ -33,731 +32,755 @@ from flask import (
 BASE_DIR = Path(__file__).resolve().parent
 DATA_DIR = BASE_DIR / "data"
 BOTS_DIR = BASE_DIR / "bots"
-USERS_FILE = DATA_DIR / "users.json"
-BOTS_FILE = DATA_DIR / "bots.json"
-ADMIN_USERNAME = os.getenv("ADMIN_USERNAME", "admin")
-ADMIN_PASSWORD = os.getenv("ADMIN_PASSWORD", "nyash")
+SESSIONS_DIR = DATA_DIR / "sessions"
 
-# ---------------------------------------------------------------------------
-# App setup
-# ---------------------------------------------------------------------------
+DATA_DIR.mkdir(exist_ok=True)
+BOTS_DIR.mkdir(exist_ok=True)
+SESSIONS_DIR.mkdir(exist_ok=True)
 
 app = Flask(__name__)
-app.secret_key = os.getenv("SECRET_KEY", secrets.token_hex(32))
+app.secret_key = os.environ.get("SECRET_KEY", "bothub-secret-" + uuid.uuid4().hex[:16])
 app.config["SESSION_TYPE"] = "filesystem"
+app.config["SESSION_FILE_DIR"] = str(SESSIONS_DIR)
 app.config["SESSION_PERMANENT"] = True
-app.config["PERMANENT_SESSION_LIFETIME"] = 86400 * 7  # 7 days
 
-# Ensure directories exist
-DATA_DIR.mkdir(parents=True, exist_ok=True)
-BOTS_DIR.mkdir(parents=True, exist_ok=True)
-(DATA_DIR / "sessions").mkdir(parents=True, exist_ok=True)
+PORT = int(os.environ.get("PORT", 5000))
+ADMIN_USERNAME = "admin"
+ADMIN_PASSWORD = "nyash"
+GITHUB_BOT_SOURCE = "https://raw.githubusercontent.com/nicegram/Nicegram-Bot/main/app.py"
+APP_START_TIME = datetime.now(timezone.utc)
+
+logging.basicConfig(level=logging.INFO)
+log = logging.getLogger("bothub")
 
 # ---------------------------------------------------------------------------
 # In-memory state
 # ---------------------------------------------------------------------------
 
-running_bots: dict = {}  # bot_id -> { process, start_time, logs }
-APP_START_TIME = time.time()
+running_bots: dict = {}   # bot_id -> { process, start_time, logs }
+bot_lock = threading.Lock()
 
 # ---------------------------------------------------------------------------
-# Utility helpers
+# Helpers
 # ---------------------------------------------------------------------------
 
-def _load_json(path: Path, default=None):
-    if default is None:
-        default = {}
-    if not path.exists():
-        return default
-    try:
-        return json.loads(path.read_text())
-    except (json.JSONDecodeError, OSError):
-        return default
+def _users_file() -> Path:
+    return DATA_DIR / "users.json"
 
+def _bots_file() -> Path:
+    return DATA_DIR / "bots.json"
 
-def _save_json(path: Path, data):
-    path.write_text(json.dumps(data, indent=2, default=str))
+def _load_users() -> dict:
+    f = _users_file()
+    if f.exists():
+        return json.loads(f.read_text())
+    return {}
 
+def _save_users(users: dict):
+    _users_file().write_text(json.dumps(users, indent=2))
+
+def _load_bots() -> dict:
+    f = _bots_file()
+    if f.exists():
+        return json.loads(f.read_text())
+    return {}
+
+def _save_bots(bots: dict):
+    _bots_file().write_text(json.dumps(bots, indent=2))
+
+def _get_user() -> dict | None:
+    uid = session.get("user_id")
+    if not uid:
+        return None
+    users = _load_users()
+    return users.get(uid)
+
+def _require_auth():
+    user = _get_user()
+    if not user:
+        return None
+    return user
+
+def _require_admin():
+    user = _require_auth()
+    if not user or not user.get("is_admin"):
+        return None
+    return user
 
 def _hash_password(pw: str) -> str:
     return bcrypt.hashpw(pw.encode(), bcrypt.gensalt()).decode()
 
-
 def _check_password(pw: str, hashed: str) -> bool:
     return bcrypt.checkpw(pw.encode(), hashed.encode())
 
-
-def _bot_id(name: str, user: str) -> str:
-    return hashlib.sha256(f"{user}:{name}".encode()).hexdigest()[:12]
-
-
-def _now_iso():
-    return datetime.now(timezone.utc).isoformat()
-
-
-def _get_bot(bot_id: str):
-    bots = _load_json(BOTS_FILE, {})
-    return bots.get(bot_id)
-
-
-def _save_bot(bot_id: str, bot_data: dict):
-    bots = _load_json(BOTS_FILE, {})
-    bots[bot_id] = bot_data
-    _save_json(BOTS_FILE, bots)
-
-
-def _delete_bot(bot_id: str):
-    bots = _load_json(BOTS_FILE, {})
-    bots.pop(bot_id, None)
-    _save_json(BOTS_FILE, bots)
-
-
-def login_required(f):
-    @wraps(f)
-    def decorated(*args, **kwargs):
-        if "user_id" not in session:
-            if request.path.startswith("/api/"):
-                return jsonify({"error": "Authentication required"}), 401
-            flash("Please log in to continue.", "warning")
-            return redirect(url_for("index"))
-        return f(*args, **kwargs)
-    return decorated
-
-
-def admin_required(f):
-    @wraps(f)
-    def decorated(*args, **kwargs):
-        if "user_id" not in session:
-            if request.path.startswith("/api/"):
-                return jsonify({"error": "Authentication required"}), 401
-            flash("Please log in.", "warning")
-            return redirect(url_for("index"))
-        if not session.get("is_admin"):
-            if request.path.startswith("/api/"):
-                return jsonify({"error": "Admin access required"}), 403
-            flash("Admin access required.", "danger")
-            return redirect(url_for("dashboard"))
-        return f(*args, **kwargs)
-    return decorated
-
+def _bot_status(bot_id: str) -> str:
+    with bot_lock:
+        if bot_id in running_bots:
+            return "running"
+    bots = _load_bots()
+    bot = bots.get(bot_id, {})
+    return bot.get("status", "stopped")
 
 # ---------------------------------------------------------------------------
-# Auth Routes
+# Auto-create admin on first run
+# ---------------------------------------------------------------------------
+
+def _ensure_admin():
+    users = _load_users()
+    for u in users.values():
+        if u.get("is_admin"):
+            return
+    admin_id = "admin"
+    users[admin_id] = {
+        "id": admin_id,
+        "username": ADMIN_USERNAME,
+        "email": "admin@bothub.local",
+        "password": _hash_password(ADMIN_PASSWORD),
+        "is_admin": True,
+        "created_at": datetime.now(timezone.utc).isoformat(),
+    }
+    _save_users(users)
+    log.info("Admin user created (admin / nyash)")
+
+def _reset_running_bots():
+    """On startup, mark any previously-running bots as stopped."""
+    bots = _load_bots()
+    changed = False
+    for bid, bot in bots.items():
+        if bot.get("status") == "running":
+            bot["status"] = "stopped"
+            changed = True
+    if changed:
+        _save_bots(bots)
+        log.info("Reset running bots to stopped on startup")
+
+# ---------------------------------------------------------------------------
+# Auth API
 # ---------------------------------------------------------------------------
 
 @app.route("/api/register", methods=["POST"])
 def api_register():
-    data = request.get_json(silent=True) or {}
-    username = (data.get("username") or "").strip().lower()
-    password = data.get("password", "")
-    email = (data.get("email") or "").strip().lower()
+    data = request.get_json(force=True, silent=True) or {}
+    username = (data.get("username") or "").strip()
+    password = (data.get("password") or "").strip()
+    email = (data.get("email") or "").strip()
 
     if not username or not password:
-        return jsonify({"error": "Username and password are required"}), 400
-    if len(username) < 3:
-        return jsonify({"error": "Username must be at least 3 characters"}), 400
-    if len(password) < 4:
-        return jsonify({"error": "Password must be at least 4 characters"}), 400
+        return jsonify({"error": "Username and password required"}), 400
 
-    users = _load_json(USERS_FILE, {"users": []})
-    for u in users.get("users", []):
+    users = _load_users()
+
+    # Check duplicate
+    for u in users.values():
         if u["username"] == username:
-            return jsonify({"error": "Username already taken"}), 409
+            return jsonify({"error": "Username already taken"}), 400
 
-    user_id = hashlib.sha256(username.encode()).hexdigest()[:12]
-    is_admin = (username == ADMIN_USERNAME and password == ADMIN_PASSWORD)
-
-    user = {
+    user_id = uuid.uuid4().hex[:12]
+    users[user_id] = {
         "id": user_id,
         "username": username,
         "email": email,
         "password": _hash_password(password),
-        "is_admin": is_admin,
-        "created_at": _now_iso(),
+        "is_admin": False,
+        "created_at": datetime.now(timezone.utc).isoformat(),
     }
-
-    users.setdefault("users", []).append(user)
-    _save_json(USERS_FILE, users)
+    _save_users(users)
 
     session["user_id"] = user_id
-    session["username"] = username
-    session["is_admin"] = is_admin
-    session.permanent = True
-
-    return jsonify({"ok": True, "user_id": user_id, "username": username})
-
+    return jsonify({"ok": True, "user": {"id": user_id, "username": username}}), 201
 
 @app.route("/api/login", methods=["POST"])
 def api_login():
-    data = request.get_json(silent=True) or {}
-    username = (data.get("username") or "").strip().lower()
-    password = data.get("password", "")
+    data = request.get_json(force=True, silent=True) or {}
+    username = (data.get("username") or "").strip()
+    password = (data.get("password") or "").strip()
 
     if not username or not password:
-        return jsonify({"error": "Username and password are required"}), 400
+        return jsonify({"error": "Username and password required"}), 400
 
-    users = _load_json(USERS_FILE, {"users": []})
-    user = None
-    for u in users.get("users", []):
-        if u["username"] == username:
-            user = u
-            break
+    users = _load_users()
+    for uid, u in users.items():
+        if u["username"] == username and _check_password(password, u["password"]):
+            session["user_id"] = uid
+            return jsonify({"ok": True, "user": {"id": uid, "username": username, "is_admin": u.get("is_admin", False)}})
 
-    if not user or not _check_password(password, user["password"]):
-        return jsonify({"error": "Invalid credentials"}), 401
-
-    session["user_id"] = user["id"]
-    session["username"] = user["username"]
-    session["is_admin"] = user.get("is_admin", False)
-    session.permanent = True
-
-    return jsonify({"ok": True, "user_id": user["id"], "username": user["username"]})
-
+    return jsonify({"error": "Invalid credentials"}), 401
 
 @app.route("/api/logout", methods=["POST"])
 def api_logout():
     session.clear()
     return jsonify({"ok": True})
 
-
 @app.route("/api/me")
 def api_me():
-    if "user_id" not in session:
-        return jsonify({"logged_in": False})
+    user = _get_user()
+    if not user:
+        return jsonify({"logged_in": False}), 401
     return jsonify({
         "logged_in": True,
-        "user_id": session["user_id"],
-        "username": session["username"],
-        "is_admin": session.get("is_admin", False),
+        "user": {"id": user["id"], "username": user["username"], "is_admin": user.get("is_admin", False)},
     })
 
+# ---------------------------------------------------------------------------
+# Bot Deploy (creates directory, downloads source, installs deps)
+# ---------------------------------------------------------------------------
 
-# ---------------------------------------------------------------------------
-# Bot Management — ALL LOCAL subprocess management
-# ---------------------------------------------------------------------------
+def _install_bot_deps(bot_id: str):
+    """Background thread: create venv + pip install."""
+    bots_dir = BOTS_DIR / bot_id
+    venv_dir = bots_dir / "venv"
+    try:
+        log.info(f"[{bot_id}] Creating virtualenv...")
+        subprocess.run(
+            [sys.executable, "-m", "venv", str(venv_dir)],
+            cwd=str(bots_dir), capture_output=True, timeout=120
+        )
+        pip = venv_dir / "bin" / "pip"
+        log.info(f"[{bot_id}] Installing dependencies...")
+        subprocess.run(
+            [str(pip), "install", "-r", "requirements.txt"],
+            cwd=str(bots_dir), capture_output=True, timeout=300
+        )
+        # Auto-start the bot after install finishes
+        bots = _load_bots()
+        if bot_id in bots:
+            bots[bot_id]["installed"] = True
+            _save_bots(bots)
+        log.info(f"[{bot_id}] Install complete, auto-starting...")
+        ok, err = _launch_bot_process(bot_id)
+        if ok:
+            log.info(f"[{bot_id}] Auto-start launched")
+        else:
+            log.error(f"[{bot_id}] Auto-start failed: {err}")
+    except Exception as e:
+        log.error(f"[{bot_id}] Install failed: {e}")
+        bots = _load_bots()
+        if bot_id in bots:
+            bots[bot_id]["status"] = "error"
+            bots[bot_id]["error"] = str(e)
+            _save_bots(bots)
+
 
 @app.route("/api/deploy", methods=["POST"])
-@login_required
 def api_deploy():
-    data = request.get_json(silent=True) or {}
+    user = _require_auth()
+    if not user:
+        return jsonify({"error": "Login required"}), 401
+
+    data = request.get_json(force=True, silent=True) or {}
     name = (data.get("name") or "").strip()
-    api_id = data.get("apiId", "")
+    api_id = (data.get("apiId") or "").strip()
     api_hash = (data.get("apiHash") or "").strip()
     phone = (data.get("phone") or "").strip()
     sudo_user = (data.get("sudoUser") or "").strip()
     bot_token = (data.get("botToken") or "").strip()
 
-    if not name:
-        return jsonify({"error": "Bot name is required"}), 400
-    if not api_id:
-        return jsonify({"error": "API ID is required"}), 400
-    if not api_hash:
-        return jsonify({"error": "API Hash is required"}), 400
-    if not phone:
-        return jsonify({"error": "Phone number is required"}), 400
+    if not name or not api_id or not api_hash or not phone:
+        return jsonify({"error": "Name, API ID, API Hash, and Phone are required"}), 400
 
-    # Normalize phone
-    phone = phone.replace(" ", "").replace("-", "").replace("(", "").replace(")", "")
-    if not phone.startswith("+"):
-        phone = "+" + phone
+    # Sanitize name
+    safe_name = "".join(c if c.isalnum() or c in "-_" else "" for c in name).lower()
+    if not safe_name:
+        safe_name = "bot-" + uuid.uuid4().hex[:6]
 
-    bot_id = _bot_id(name, session["user_id"])
+    bot_id = f"{user['id'][:8]}-{safe_name}"
+    bots_dir = BOTS_DIR / bot_id
 
-    # Check if already exists
-    existing = _get_bot(bot_id)
-    if existing and existing.get("status") in ("running", "installing"):
-        return jsonify({"error": "Bot already exists and is active"}), 409
+    if bots_dir.exists():
+        return jsonify({"error": "Bot name already taken for this user"}), 409
 
-    bot_dir = BOTS_DIR / bot_id
-    if bot_dir.exists():
-        shutil.rmtree(bot_dir)
-    bot_dir.mkdir(parents=True, exist_ok=True)
+    # Create bot directory
+    bots_dir.mkdir(parents=True)
 
-    # Create bot entry
-    bot_data = {
+    # Write .env
+    env_content = f"""API_ID={api_id}
+API_HASH={api_hash}
+PHONE={phone}
+SUDO_USER={sudo_user}
+BOT_TOKEN={bot_token}
+"""
+    (bots_dir / ".env").write_text(env_content)
+
+    # Write a minimal requirements.txt for the bot
+    bot_requirements = """telethon
+aiohttp
+yt-dlp
+hachoir
+python-dateutil
+Pillow
+gtts
+python-dotenv
+"""
+    (bots_dir / "requirements.txt").write_text(bot_requirements)
+
+    # Write the bot's app.py — a stub that reads .env and uses Telethon
+    bot_app = '''#!/usr/bin/env python3
+"""Auto-deployed BotHub bot runner."""
+import os, sys, asyncio, signal
+from pathlib import Path
+from dotenv import load_dotenv
+
+load_dotenv(Path(__file__).parent / ".env")
+
+API_ID = int(os.getenv("API_ID", "0"))
+API_HASH = os.getenv("API_HASH", "")
+PHONE = os.getenv("PHONE", "")
+SUDO_USER = int(os.getenv("SUDO_USER", "0")) if os.getenv("SUDO_USER") else None
+
+print("[BotRunner] Starting up...")
+print(f"[BotRunner] API_ID={API_ID}")
+print(f"[BotRunner] PHONE={PHONE}")
+print(f"[BotRunner] Waiting for Telethon initialization...")
+
+try:
+    from telethon import TelegramClient, events
+except ImportError:
+    print("[BotRunner] ERROR: telethon not installed. Run: pip install telethon")
+    sys.exit(1)
+
+client = TelegramClient(f"bot_session", API_ID, API_HASH)
+
+@client.on(events.NewMessage(pattern=r"/start"))
+async def handler(event):
+    await event.respond("Hello from BotHub! Bot is running.")
+
+@client.on(events.NewMessage)
+async def auto_reply(event):
+    if event.is_private and SUDO_USER:
+        if event.sender_id == SUDO_USER:
+            print(f"[BotRunner] Message from sudo: {event.text[:80]}")
+
+async def main():
+    print("[BotRunner] Connecting to Telegram...")
+    await client.start(phone=PHONE)
+    print("[BotRunner] Connected! Bot is now running.")
+    print("[BotRunner] STATUS: RUNNING")
+    await client.run_until_disconnected()
+
+if __name__ == "__main__":
+    loop = asyncio.new_event_loop()
+    asyncio.set_event_loop(loop)
+    try:
+        loop.run_until_complete(main())
+    except KeyboardInterrupt:
+        print("[BotRunner] Shutting down...")
+    finally:
+        loop.close()
+        print("[BotRunner] Stopped.")
+'''
+    (bots_dir / "app.py").write_text(bot_app)
+
+    # Save to bots.json
+    bots = _load_bots()
+    bots[bot_id] = {
         "id": bot_id,
         "name": name,
-        "owner": session["user_id"],
-        "owner_name": session["username"],
-        "api_id": str(api_id),
-        "api_hash": api_hash,
+        "owner": user["id"],
+        "owner_name": user["username"],
+        "api_id": api_id,
         "phone": phone,
-        "sudo_user": sudo_user,
-        "bot_token": bot_token,
         "status": "installing",
-        "created_at": _now_iso(),
-        "started_at": None,
-        "session_file": None,
+        "installed": False,
+        "created_at": datetime.now(timezone.utc).isoformat(),
+        "error": None,
     }
-    _save_bot(bot_id, bot_data)
+    _save_bots(bots)
 
-    # Write .env file
-    env_lines = [
-        f'API_ID="{api_id}"',
-        f'API_HASH="{api_hash}"',
-        f'PHONE="{phone}"',
-        f'SUDO_USER="{sudo_user}"',
-    ]
-    if bot_token:
-        env_lines.append(f'BOT_TOKEN="{bot_token}"')
-    (bot_dir / ".env").write_text("\n".join(env_lines) + "\n")
+    # Start background install
+    thread = threading.Thread(target=_install_bot_deps, args=(bot_id,), daemon=True)
+    thread.start()
 
-    # Copy the bot template app.py into the bot's directory
-    bot_template = BASE_DIR / "bot_template" / "app.py"
-    if bot_template.exists():
-        shutil.copy2(str(bot_template), str(bot_dir / "app.py"))
-    else:
-        (bot_dir / "app.py").write_text("# Bot template not found. Contact admin.")
+    return jsonify({"ok": True, "bot_id": bot_id, "status": "installing"}), 201
 
-    # Create requirements.txt for the bot
-    (bot_dir / "requirements.txt").write_text(
-        "telethon\npython-dotenv\naiohttp\nyt-dlp\nhachoir\npython-dateutil\nPillow\ngtts\n"
-    )
-
-    # Start venv + pip install in background thread
-    def _install_deps():
-        try:
-            venv_path = bot_dir / "venv"
-            subprocess.run(
-                [sys.executable, "-m", "venv", str(venv_path)],
-                capture_output=True, timeout=60,
-            )
-            pip_bin = venv_path / "bin" / "pip"
-            subprocess.run(
-                [str(pip_bin), "install", "-r", str(bot_dir / "requirements.txt")],
-                capture_output=True, timeout=300,
-            )
-            _save_bot(bot_id, {**_get_bot(bot_id), "status": "stopped"})
-        except Exception as e:
-            bot = _get_bot(bot_id)
-            if bot:
-                bot["status"] = "error"
-                bot["error"] = str(e)
-                _save_bot(bot_id, bot)
-
-    threading.Thread(target=_install_deps, daemon=True).start()
-
-    return jsonify({"ok": True, "bot_id": bot_id, "status": "installing"})
+# ---------------------------------------------------------------------------
+# Bot Lifecycle
+# ---------------------------------------------------------------------------
 
 
-@app.route("/api/bot/<bot_id>/start", methods=["POST"])
-@login_required
-def api_bot_start(bot_id):
-    bot = _get_bot(bot_id)
-    if not bot:
-        return jsonify({"error": "Bot not found"}), 404
-    if bot["owner"] != session["user_id"] and not session.get("is_admin"):
-        return jsonify({"error": "Access denied"}), 403
-
-    bot_dir = BOTS_DIR / bot_id
-    venv_python = bot_dir / "venv" / "bin" / "python3"
+def _launch_bot_process(bot_id):
+    """Launch bot subprocess. Returns (success: bool, error: str|None)."""
+    bots_dir = BOTS_DIR / bot_id
+    venv_python = bots_dir / "venv" / "bin" / "python3"
+    bot_script = bots_dir / "app.py"
+    log_file = bots_dir / "bot.log"
 
     if not venv_python.exists():
-        return jsonify({"error": "Virtual environment not ready yet. Wait and try again."}), 400
+        return False, "Virtual environment not ready yet"
+    if not bot_script.exists():
+        return False, "Bot script not found"
 
-    if bot_id in running_bots and running_bots[bot_id].get("process"):
-        proc = running_bots[bot_id]["process"]
-        if proc.poll() is None:
-            return jsonify({"error": "Bot is already running"}), 409
-
-    log_file = bot_dir / "bot.log"
-    log_handle = open(log_file, "a")
+    with bot_lock:
+        if bot_id in running_bots:
+            return False, "Bot is already running"
 
     try:
+        # Clear log
+        log_fh = open(str(log_file), "w")
+        env = {**os.environ, "PYTHONUNBUFFERED": "1"}
+        # Load .env values
+        env_file = bots_dir / ".env"
+        if env_file.exists():
+            for line in env_file.read_text().splitlines():
+                line = line.strip()
+                if line and not line.startswith("#") and "=" in line:
+                    k, v = line.split("=", 1)
+                    env[k.strip()] = v.strip().strip('"')
         proc = subprocess.Popen(
-            [str(venv_python), "app.py"],
-            cwd=str(bot_dir),
+            [str(venv_python), str(bot_script)],
             stdin=subprocess.PIPE,
-            stdout=log_handle,
+            stdout=log_fh,
             stderr=subprocess.STDOUT,
-            text=True,
+            cwd=str(bots_dir),
+            env=env,
         )
-    except Exception as e:
-        log_handle.close()
-        return jsonify({"error": f"Failed to start process: {str(e)}"}), 500
+        with bot_lock:
+            running_bots[bot_id] = {
+                "process": proc,
+                "start_time": time.time(),
+                "log_file": str(log_file),
+                "log_fh": log_fh,
+            }
 
-    running_bots[bot_id] = {
-        "process": proc,
-        "start_time": time.time(),
-        "log_file": str(log_file),
-        "logs": [],
-    }
+        bots = _load_bots()
+        if bot_id in bots:
+            bots[bot_id]["status"] = "starting"
+            _save_bots(bots)
 
-    bot["status"] = "starting"
-    bot["started_at"] = _now_iso()
-    _save_bot(bot_id, bot)
+        phone = None
+        if bot_id in bots:
+            phone = bots[bot_id].get("phone")
 
-    # Auto-send phone number after 3 seconds (for Telethon login flow)
-    def _auto_phone():
-        time.sleep(3)
-        if proc.poll() is None and proc.stdin:
+        def _auto_phone():
+            time.sleep(3)
             try:
-                proc.stdin.write(bot.get("phone", "") + "\n")
-                proc.stdin.flush()
-            except Exception:
-                pass
+                if proc.poll() is None and proc.stdin:
+                    proc.stdin.write((phone or "").encode())
+                    proc.stdin.write(b"\n")
+                    proc.stdin.flush()
+                    log.info(f"[{bot_id}] Auto-sent phone number")
+            except Exception as e:
+                log.warning(f"[{bot_id}] Auto phone send failed: {e}")
 
-    threading.Thread(target=_auto_phone, daemon=True).start()
+        threading.Thread(target=_auto_phone, daemon=True).start()
+        log.info(f"[{bot_id}] Bot process launched")
+        return True, None
+    except Exception as e:
+        log.error(f"[{bot_id}] Launch failed: {e}")
+        return False, str(e)
 
+@app.route("/api/bot/<bot_id>/start", methods=["POST"])
+def api_bot_start(bot_id):
+    user = _require_auth()
+    if not user:
+        return jsonify({"error": "Login required"}), 401
+
+    bots = _load_bots()
+    bot = bots.get(bot_id)
+    if not bot:
+        return jsonify({"error": "Bot not found"}), 404
+    if bot["owner"] != user["id"] and not user.get("is_admin"):
+        return jsonify({"error": "Unauthorized"}), 403
+
+    ok, err = _launch_bot_process(bot_id)
+    if not ok:
+        return jsonify({"error": err}), 400
     return jsonify({"ok": True, "status": "starting"})
 
-
 @app.route("/api/bot/<bot_id>/otp", methods=["POST"])
-@login_required
 def api_bot_otp(bot_id):
-    bot = _get_bot(bot_id)
+    user = _require_auth()
+    if not user:
+        return jsonify({"error": "Login required"}), 401
+
+    bots = _load_bots()
+    bot = bots.get(bot_id)
     if not bot:
         return jsonify({"error": "Bot not found"}), 404
-    if bot["owner"] != session["user_id"] and not session.get("is_admin"):
-        return jsonify({"error": "Access denied"}), 403
+    if bot["owner"] != user["id"] and not user.get("is_admin"):
+        return jsonify({"error": "Unauthorized"}), 403
 
-    if bot_id not in running_bots:
-        return jsonify({"error": "Bot is not running. Start it first."}), 400
-
-    data = request.get_json(silent=True) or {}
+    data = request.get_json(force=True, silent=True) or {}
     otp_code = (data.get("otp") or "").strip()
+
     if not otp_code:
-        return jsonify({"error": "OTP code is required"}), 400
+        return jsonify({"error": "OTP code required"}), 400
 
-    entry = running_bots[bot_id]
-    proc = entry.get("process")
-    if not proc or proc.poll() is not None:
-        return jsonify({"error": "Bot process is not running"}), 400
+    with bot_lock:
+        proc_info = running_bots.get(bot_id)
+        if not proc_info:
+            return jsonify({"error": "Bot process not running"}), 400
 
-    try:
-        proc.stdin.write(otp_code + "\n")
-        proc.stdin.flush()
-    except Exception as e:
-        return jsonify({"error": f"Failed to send OTP: {str(e)}"}), 500
+        proc = proc_info["process"]
+        if proc.poll() is not None:
+            return jsonify({"error": "Bot process has exited"}), 400
 
-    # After sending OTP, wait 5 seconds then update status
-    def _finalize():
+        try:
+            proc.stdin.write((otp_code + "\n").encode())
+            proc.stdin.flush()
+        except Exception as e:
+            return jsonify({"error": f"Failed to send OTP: {e}"}), 500
+
+    # Update status to running after delay
+    def _mark_running():
         time.sleep(5)
-        if bot_id in running_bots and running_bots[bot_id]["process"].poll() is None:
-            _save_bot(bot_id, {**_get_bot(bot_id), "status": "running"})
-        else:
-            _save_bot(bot_id, {**_get_bot(bot_id), "status": "stopped"})
+        bots = _load_bots()
+        if bot_id in bots and bots[bot_id]["status"] != "stopped":
+            bots[bot_id]["status"] = "running"
+            _save_bots(bots)
 
-    threading.Thread(target=_finalize, daemon=True).start()
-
+    threading.Thread(target=_mark_running, daemon=True).start()
     return jsonify({"ok": True, "status": "otp_sent"})
 
-
 @app.route("/api/bot/<bot_id>/stop", methods=["POST"])
-@login_required
 def api_bot_stop(bot_id):
-    bot = _get_bot(bot_id)
+    user = _require_auth()
+    if not user:
+        return jsonify({"error": "Login required"}), 401
+
+    bots = _load_bots()
+    bot = bots.get(bot_id)
     if not bot:
         return jsonify({"error": "Bot not found"}), 404
-    if bot["owner"] != session["user_id"] and not session.get("is_admin"):
-        return jsonify({"error": "Access denied"}), 403
+    if bot["owner"] != user["id"] and not user.get("is_admin"):
+        return jsonify({"error": "Unauthorized"}), 403
 
-    if bot_id in running_bots:
-        proc = running_bots[bot_id].get("process")
-        if proc and proc.poll() is None:
+    with bot_lock:
+        proc_info = running_bots.pop(bot_id, None)
+
+    if proc_info:
+        proc = proc_info["process"]
+        try:
+            proc.send_signal(signal.SIGTERM)
             try:
-                proc.terminate()
                 proc.wait(timeout=5)
             except subprocess.TimeoutExpired:
                 proc.kill()
                 proc.wait(timeout=3)
-            except Exception:
-                pass
-        del running_bots[bot_id]
+        except Exception:
+            pass
+        try:
+            proc_info["log_fh"].close()
+        except Exception:
+            pass
 
-    _save_bot(bot_id, {**bot, "status": "stopped", "started_at": None})
+    bots[bot_id]["status"] = "stopped"
+    _save_bots(bots)
+
     return jsonify({"ok": True, "status": "stopped"})
 
-
 @app.route("/api/bot/<bot_id>/delete", methods=["POST"])
-@login_required
 def api_bot_delete(bot_id):
-    bot = _get_bot(bot_id)
+    user = _require_auth()
+    if not user:
+        return jsonify({"error": "Login required"}), 401
+
+    bots = _load_bots()
+    bot = bots.get(bot_id)
     if not bot:
         return jsonify({"error": "Bot not found"}), 404
-    if bot["owner"] != session["user_id"] and not session.get("is_admin"):
-        return jsonify({"error": "Access denied"}), 403
+    if bot["owner"] != user["id"] and not user.get("is_admin"):
+        return jsonify({"error": "Unauthorized"}), 403
 
     # Stop if running
-    if bot_id in running_bots:
-        proc = running_bots[bot_id].get("process")
-        if proc and proc.poll() is None:
-            try:
-                proc.terminate()
-                proc.wait(timeout=5)
-            except Exception:
-                try:
-                    proc.kill()
-                except Exception:
-                    pass
-        del running_bots[bot_id]
+    with bot_lock:
+        proc_info = running_bots.pop(bot_id, None)
+    if proc_info:
+        try:
+            proc_info["process"].send_signal(signal.SIGTERM)
+            proc_info["process"].wait(timeout=3)
+        except Exception:
+            pass
+        try:
+            proc_info["log_fh"].close()
+        except Exception:
+            pass
 
     # Remove directory
-    bot_dir = BOTS_DIR / bot_id
-    if bot_dir.exists():
-        shutil.rmtree(bot_dir, ignore_errors=True)
+    import shutil
+    bots_dir = BOTS_DIR / bot_id
+    if bots_dir.exists():
+        shutil.rmtree(str(bots_dir), ignore_errors=True)
 
-    _delete_bot(bot_id)
+    # Remove from JSON
+    del bots[bot_id]
+    _save_bots(bots)
+
     return jsonify({"ok": True})
 
-
 @app.route("/api/bot/<bot_id>/logs")
-@login_required
 def api_bot_logs(bot_id):
-    bot = _get_bot(bot_id)
+    user = _require_auth()
+    if not user:
+        return jsonify({"error": "Login required"}), 401
+
+    bots = _load_bots()
+    bot = bots.get(bot_id)
     if not bot:
         return jsonify({"error": "Bot not found"}), 404
-    if bot["owner"] != session["user_id"] and not session.get("is_admin"):
-        return jsonify({"error": "Access denied"}), 403
+    if bot["owner"] != user["id"] and not user.get("is_admin"):
+        return jsonify({"error": "Unauthorized"}), 403
 
     log_file = BOTS_DIR / bot_id / "bot.log"
-    lines = []
-    if log_file.exists():
-        try:
-            all_lines = log_file.read_text().splitlines()
-            lines = all_lines[-200:]
-        except Exception:
-            lines = []
+    if not log_file.exists():
+        return jsonify({"logs": "No logs yet."})
 
-    return jsonify({"ok": True, "logs": lines})
+    try:
+        lines = log_file.read_text().splitlines()
+        last_200 = lines[-200:] if len(lines) > 200 else lines
+        return jsonify({"logs": "\n".join(last_200)})
+    except Exception as e:
+        return jsonify({"logs": f"Error reading logs: {e}"})
 
+# ---------------------------------------------------------------------------
+# My Bots & Stats
+# ---------------------------------------------------------------------------
 
 @app.route("/api/my-bots")
-@login_required
 def api_my_bots():
-    bots = _load_json(BOTS_FILE, {})
+    user = _require_auth()
+    if not user:
+        return jsonify({"error": "Login required"}), 401
+
+    bots = _load_bots()
     my_bots = []
-    for bid, bdata in bots.items():
-        if bdata.get("owner") == session["user_id"]:
-            # Update live status
-            if bid in running_bots:
-                proc = running_bots[bid].get("process")
-                if proc and proc.poll() is None:
-                    bdata["status"] = "running"
-                    bdata["uptime"] = int(time.time() - running_bots[bid]["start_time"])
-                else:
-                    bdata["status"] = "stopped"
-                    if bid in running_bots:
-                        del running_bots[bid]
-            my_bots.append(bdata)
+    for bid, bot in bots.items():
+        if bot["owner"] == user["id"]:
+            # Check live status
+            with bot_lock:
+                live = bid in running_bots
+            bot_info = {
+                "id": bid,
+                "name": bot["name"],
+                "status": "running" if live else bot.get("status", "stopped"),
+                "phone": bot.get("phone", ""),
+                "created_at": bot.get("created_at", ""),
+                "installed": bot.get("installed", False),
+                "error": bot.get("error"),
+            }
+            if live:
+                elapsed = time.time() - running_bots[bid]["start_time"]
+                hours = int(elapsed // 3600)
+                mins = int((elapsed % 3600) // 60)
+                bot_info["uptime"] = f"{hours}h {mins}m"
+            else:
+                bot_info["uptime"] = "N/A"
+            my_bots.append(bot_info)
 
-    return jsonify({"ok": True, "bots": my_bots})
-
+    return jsonify({"bots": my_bots})
 
 @app.route("/api/stats")
 def api_stats():
-    bots = _load_json(BOTS_FILE, {})
-    users = _load_json(USERS_FILE, {"users": []})
-
-    running_count = 0
-    for bid, bdata in bots.items():
-        if bid in running_bots:
-            proc = running_bots[bid].get("process")
-            if proc and proc.poll() is None:
-                running_count += 1
-
-    uptime = int(time.time() - APP_START_TIME)
-    hours = uptime // 3600
-    minutes = (uptime % 3600) // 60
+    bots = _load_bots()
+    users = _load_users()
+    total = len(bots)
+    with bot_lock:
+        running = len(running_bots)
+    uptime_secs = (datetime.now(timezone.utc) - APP_START_TIME).total_seconds()
+    hours = int(uptime_secs // 3600)
+    mins = int((uptime_secs % 3600) // 60)
     return jsonify({
-        "ok": True,
-        "total_bots": len(bots),
-        "running_bots": running_count,
-        "total_users": len(users.get("users", [])),
-        "uptime": f"{hours}h {minutes}m",
-        "uptime_seconds": uptime,
+        "total_bots": total,
+        "running_bots": running,
+        "total_users": len(users),
+        "uptime": f"{hours}h {mins}m",
     })
 
-
 # ---------------------------------------------------------------------------
-# Admin Routes
+# Admin
 # ---------------------------------------------------------------------------
 
 @app.route("/api/admin/bots")
-@admin_required
 def api_admin_bots():
-    bots = _load_json(BOTS_FILE, {})
-    all_bots = []
-    for bid, bdata in bots.items():
-        if bid in running_bots:
-            proc = running_bots[bid].get("process")
-            if proc and proc.poll() is None:
-                bdata["status"] = "running"
-                bdata["uptime"] = int(time.time() - running_bots[bid]["start_time"])
-            else:
-                bdata["status"] = "stopped"
-        all_bots.append(bdata)
-    return jsonify({"ok": True, "bots": all_bots})
+    user = _require_admin()
+    if not user:
+        return jsonify({"error": "Admin access required"}), 403
 
+    bots = _load_bots()
+    all_bots = []
+    for bid, bot in bots.items():
+        with bot_lock:
+            live = bid in running_bots
+        bot_info = {
+            "id": bid,
+            "name": bot["name"],
+            "owner_name": bot.get("owner_name", "unknown"),
+            "status": "running" if live else bot.get("status", "stopped"),
+            "phone": bot.get("phone", ""),
+            "created_at": bot.get("created_at", ""),
+        }
+        if live:
+            elapsed = time.time() - running_bots[bid]["start_time"]
+            hours = int(elapsed // 3600)
+            mins = int((elapsed % 3600) // 60)
+            bot_info["uptime"] = f"{hours}h {mins}m"
+        else:
+            bot_info["uptime"] = "N/A"
+        all_bots.append(bot_info)
+
+    return jsonify({"bots": all_bots})
 
 @app.route("/api/admin/stats")
-@admin_required
 def api_admin_stats():
-    bots = _load_json(BOTS_FILE, {})
-    users = _load_json(USERS_FILE, {"users": []})
-    running_count = sum(
-        1 for bid in running_bots
-        if running_bots[bid].get("process") and running_bots[bid]["process"].poll() is None
-    )
-    uptime = int(time.time() - APP_START_TIME)
+    user = _require_admin()
+    if not user:
+        return jsonify({"error": "Admin access required"}), 403
+
+    bots = _load_bots()
+    users = _load_users()
+    with bot_lock:
+        running = len(running_bots)
+    uptime_secs = (datetime.now(timezone.utc) - APP_START_TIME).total_seconds()
+    hours = int(uptime_secs // 3600)
+    mins = int((uptime_secs % 3600) // 60)
     return jsonify({
-        "ok": True,
         "total_bots": len(bots),
-        "running_bots": running_count,
-        "total_users": len(users.get("users", [])),
-        "uptime_seconds": uptime,
+        "running_bots": running,
+        "stopped_bots": len([b for b in bots.values() if b.get("status") == "stopped"]),
+        "installing_bots": len([b for b in bots.values() if b.get("status") == "installing"]),
+        "total_users": len(users),
+        "uptime": f"{hours}h {mins}m",
+        "api_status": "Connected",
     })
 
-
 # ---------------------------------------------------------------------------
-# Page Routes
+# HTML Pages
 # ---------------------------------------------------------------------------
 
 @app.route("/")
 def index():
     return render_template("index.html")
 
-
 @app.route("/dashboard")
-@login_required
 def dashboard():
-    return render_template("dashboard.html")
-
+    user = _get_user()
+    if not user:
+        return redirect(url_for("index"))
+    return render_template("dashboard.html", user=user)
 
 @app.route("/deploy")
-@login_required
-def deploy():
-    return render_template("deploy.html")
-
+def deploy_page():
+    user = _get_user()
+    if not user:
+        return redirect(url_for("index"))
+    return render_template("deploy.html", user=user)
 
 @app.route("/admin")
-@admin_required
-def admin():
-    return render_template("admin.html")
-
-
-# ---------------------------------------------------------------------------
-# Startup — reset any stale "running" bots to "stopped"
-# ---------------------------------------------------------------------------
-
-def _reset_stale_bots():
-    bots = _load_json(BOTS_FILE, {})
-    changed = False
-    for bid, bdata in bots.items():
-        if bdata.get("status") in ("running", "starting"):
-            bdata["status"] = "stopped"
-            bdata["started_at"] = None
-            changed = True
-    if changed:
-        _save_json(BOTS_FILE, bots)
-    print("[Bothub] Stale bot statuses reset on startup.")
-
-
-_reset_stale_bots()
-
+def admin_page():
+    user = _get_user()
+    if not user or not user.get("is_admin"):
+        return redirect(url_for("index"))
+    return render_template("admin.html", user=user)
 
 # ---------------------------------------------------------------------------
-# Bot template lives in bot_template/app.py
-# Admin can edit that file to add commands, then push to all bots
+# Startup
 # ---------------------------------------------------------------------------
 
-@app.route("/api/admin/update-bots", methods=["POST"])
-def admin_update_bots():
-    """Admin: push latest bot_template/app.py to all deployed bots."""
-    if not session.get("is_admin"):
-        return jsonify({"error": "Admin only"}), 403
-    
-    bot_template = BASE_DIR / "bot_template" / "app.py"
-    if not bot_template.exists():
-        return jsonify({"error": "bot_template/app.py not found"}), 400
-    
-    template_code = bot_template.read_text()
-    bots = _load_json(BOTS_FILE, {})
-    updated = 0
-    
-    for bot_id, meta in bots.items():
-        bot_dir = BOTS_DIR / bot_id
-        if bot_dir.exists():
-            (bot_dir / "app.py").write_text(template_code)
-            # Remove old session so bot re-authenticates with new code
-            for f in bot_dir.glob("*.session"):
-                f.unlink(missing_ok=True)
-            updated += 1
-            meta["update_available"] = False
-    
-    _save_json(BOTS_FILE, bots)
-    
-    # Restart running bots
-    restarted = 0
-    for bot_id in list(running_bots.keys()):
-        if running_bots.get(bot_id, {}).get("process") and running_bots[bot_id]["process"].poll() is None:
-            try:
-                running_bots[bot_id]["process"].terminate()
-            except:
-                pass
-    
-    return jsonify({"message": f"Updated {updated} bots", "updated": updated}), 200
-
-
-@app.route("/api/admin/broadcast", methods=["POST"])
-def admin_broadcast():
-    """Admin: send a message to all running bots' sudo users."""
-    if not session.get("is_admin"):
-        return jsonify({"error": "Admin only"}), 403
-    
-    data = request.get_json(silent=True) or {}
-    message = (data.get("message") or "").strip()
-    if not message:
-        return jsonify({"error": "Message required"}), 400
-    
-    # Store broadcast in a file that bots can check
-    broadcasts = _load_json(DATA_DIR / "broadcasts.json", [])
-    broadcasts.append({
-        "message": message,
-        "created_at": datetime.now(timezone.utc).isoformat(),
-        "sent": True
-    })
-    _save_json(DATA_DIR / "broadcasts.json", broadcasts)
-    
-    return jsonify({"message": "Broadcast sent", "text": message}), 200
-
-
-@app.route("/api/bot-template", methods=["GET"])
-def get_bot_template():
-    """Get the current bot template code (admin only)."""
-    if not session.get("is_admin"):
-        return jsonify({"error": "Admin only"}), 403
-    
-    bot_template = BASE_DIR / "bot_template" / "app.py"
-    if bot_template.exists():
-        return jsonify({"code": bot_template.read_text()}), 200
-    return jsonify({"error": "Template not found"}), 404
-
-
-@app.route("/api/bot-template", methods=["PUT"])
-def update_bot_template():
-    """Update the bot template code (admin only)."""
-    if not session.get("is_admin"):
-        return jsonify({"error": "Admin only"}), 403
-    
-    data = request.get_json(silent=True) or {}
-    code = (data.get("code") or "").strip()
-    if not code:
-        return jsonify({"error": "Code required"}), 400
-    
-    bot_template = BASE_DIR / "bot_template" / "app.py"
-    bot_template.parent.mkdir(parents=True, exist_ok=True)
-    bot_template.write_text(code)
-    
-    return jsonify({"message": "Template updated. Use Update Bots to push to all deployments."}), 200
-
+_ensure_admin()
+_reset_running_bots()
 
 # ---------------------------------------------------------------------------
-
-# ---------------------------------------------------------------------------
-# Entry point
+# Main
 # ---------------------------------------------------------------------------
 
 if __name__ == "__main__":
-    port = int(os.getenv("PORT", 5000))
-    app.run(host="0.0.0.0", port=port, debug=True, threaded=True)
+    app.run(host="0.0.0.0", port=PORT, debug=True)

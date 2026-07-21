@@ -1,145 +1,120 @@
 {% extends "base.html" %}
-{% block title %}BotHub — Deploy Telegram Bots{% endblock %}
-
+{% block title %}Home{% endblock %}
 {% block content %}
-<!-- Hero Section -->
-<section class="hero-section text-center py-5">
-    <div class="container py-5">
-        <h1 class="display-3 fw-bold mb-3">
-            Deploy Your <span class="text-purple">Telegram</span> Bot<br>
-            in <span class="text-cyan">One Click</span>
-        </h1>
-        <p class="lead text-muted mb-4 mx-auto" style="max-width: 600px;">
-            The fastest way to get your Telegram bot online. No server setup, no DevOps headaches — just enter your credentials and click deploy.
-        </p>
-        <div class="d-flex justify-content-center gap-3 flex-wrap">
-            <a href="/deploy" class="btn btn-purple btn-lg px-4">
-                <i class="fas fa-rocket me-2"></i>Get Started Free
-            </a>
-            <a href="#how-it-works" class="btn btn-outline-cyan btn-lg px-4">
-                <i class="fas fa-play-circle me-2"></i>See How It Works
-            </a>
-        </div>
-    </div>
-</section>
 
-<!-- Live Stats Bar -->
-<section class="stats-bar py-3 border-y border-secondary">
+<!-- Hero -->
+<section class="hero-section">
     <div class="container">
-        <div class="row text-center" id="home-stats">
-            <div class="col-md-4 col-4">
-                <div class="stat-item">
-                    <h3 class="text-purple fw-bold mb-0" id="stat-bots">--</h3>
-                    <small class="text-muted">Total Bots</small>
-                </div>
-            </div>
-            <div class="col-md-4 col-4">
-                <div class="stat-item">
-                    <h3 class="text-cyan fw-bold mb-0" id="stat-running">--</h3>
-                    <small class="text-muted">Running</small>
-                </div>
-            </div>
-            <div class="col-md-4 col-4">
-                <div class="stat-item">
-                    <h3 class="text-green fw-bold mb-0" id="stat-users">--</h3>
-                    <small class="text-muted">Users</small>
-                </div>
-            </div>
+        <h1>Deploy Your <span class="text-purple">Telegram Bot</span> in One Click</h1>
+        <p class="lead">The fastest way to run Telegram bots. No server setup, no config files — just enter your credentials and hit deploy.</p>
+        <div class="d-flex justify-content-center gap-3">
+            {% if session.get('user_id') %}
+            <a href="/deploy" class="btn btn-purple btn-lg"><i class="fas fa-rocket me-2"></i>Deploy Bot</a>
+            <a href="/dashboard" class="btn btn-outline-cyan btn-lg"><i class="fas fa-tachometer-alt me-2"></i>Dashboard</a>
+            {% else %}
+            <a href="#" class="btn btn-purple btn-lg" data-bs-toggle="modal" data-bs-target="#signupModal"><i class="fas fa-rocket me-2"></i>Get Started Free</a>
+            <a href="#" class="btn btn-outline-cyan btn-lg" data-bs-toggle="modal" data-bs-target="#loginModal"><i class="fas fa-sign-in-alt me-2"></i>Sign In</a>
+            {% endif %}
         </div>
     </div>
 </section>
 
 <!-- How It Works -->
-<section id="how-it-works" class="py-5">
+<section class="py-5">
     <div class="container">
-        <h2 class="text-center fw-bold mb-5">
-            How It <span class="text-cyan">Works</span>
-        </h2>
+        <h2 class="text-center mb-5">How It Works</h2>
         <div class="row g-4">
-            <div class="col-md-4">
-                <div class="card bg-dark border-secondary h-100 text-center p-4 step-card">
-                    <div class="step-number text-purple display-6 fw-bold mb-3">1</div>
-                    <h4 class="text-white">Sign Up</h4>
-                    <p class="text-muted">Create a free account in seconds. No credit card required.</p>
-                </div>
+            <div class="col-md-4 text-center">
+                <div class="step-circle bg-purple mx-auto">1</div>
+                <h5>Sign Up</h5>
+                <p class="text-secondary">Create a free account in seconds. No credit card needed.</p>
             </div>
-            <div class="col-md-4">
-                <div class="card bg-dark border-secondary h-100 text-center p-4 step-card">
-                    <div class="step-number text-cyan display-6 fw-bold mb-3">2</div>
-                    <h4 class="text-white">Enter Credentials</h4>
-                    <p class="text-muted">Provide your Telegram API credentials and bot name.</p>
-                </div>
+            <div class="col-md-4 text-center">
+                <div class="step-circle bg-cyan mx-auto">2</div>
+                <h5>Enter Credentials</h5>
+                <p class="text-secondary">Provide your Telegram API ID, Hash, and Phone number.</p>
             </div>
-            <div class="col-md-4">
-                <div class="card bg-dark border-secondary h-100 text-center p-4 step-card">
-                    <div class="step-number text-green display-6 fw-bold mb-3">3</div>
-                    <h4 class="text-white">Click Deploy</h4>
-                    <p class="text-muted">We handle everything — your bot goes live instantly.</p>
-                </div>
+            <div class="col-md-4 text-center">
+                <div class="step-circle bg-purple mx-auto">3</div>
+                <h5>Click Deploy</h5>
+                <p class="text-secondary">Verify OTP and your bot is live. That's it!</p>
             </div>
         </div>
     </div>
 </section>
 
 <!-- Features -->
-<section class="py-5 border-y border-secondary">
+<section class="py-5">
     <div class="container">
-        <h2 class="text-center fw-bold mb-5">
-            Features That <span class="text-purple">Matter</span>
-        </h2>
+        <h2 class="text-center mb-5">Features</h2>
         <div class="row g-4">
-            <div class="col-md-4 col-sm-6">
-                <div class="card bg-dark border-secondary h-100 p-4 feature-card">
-                    <div class="feature-icon text-purple mb-3">
-                        <i class="fas fa-magic fa-2x"></i>
-                    </div>
-                    <h5 class="text-white">One-Click Deploy</h5>
-                    <p class="text-muted mb-0">No servers to configure. Just enter credentials and your bot is live.</p>
+            <div class="col-md-4">
+                <div class="card card-cyber feature-card h-100">
+                    <i class="fas fa-bolt text-purple"></i>
+                    <h5>One-Click Deploy</h5>
+                    <p>Deploy your Telegram bot with just 3 steps. No server configuration needed.</p>
                 </div>
             </div>
-            <div class="col-md-4 col-sm-6">
-                <div class="card bg-dark border-secondary h-100 p-4 feature-card">
-                    <div class="feature-icon text-cyan mb-3">
-                        <i class="fas fa-download fa-2x"></i>
-                    </div>
-                    <h5 class="text-white">Media Downloader</h5>
-                    <p class="text-muted mb-0">Download videos, music, and files from 1000+ websites.</p>
+            <div class="col-md-4">
+                <div class="card card-cyber feature-card h-100">
+                    <i class="fas fa-download text-cyan"></i>
+                    <h5>Media Downloader</h5>
+                    <p>Download media from YouTube, Instagram, TikTok, and 1000+ other sites.</p>
                 </div>
             </div>
-            <div class="col-md-4 col-sm-6">
-                <div class="card bg-dark border-secondary h-100 p-4 feature-card">
-                    <div class="feature-icon text-purple mb-3">
-                        <i class="fas fa-shield-alt fa-2x"></i>
-                    </div>
-                    <h5 class="text-white">Auto Mod</h5>
-                    <p class="text-muted mb-0">Automatically moderate your Telegram groups and channels.</p>
+            <div class="col-md-4">
+                <div class="card card-cyber feature-card h-100">
+                    <i class="fas fa-shield-alt text-purple"></i>
+                    <h5>Auto Mod</h5>
+                    <p>Automatic moderation tools to keep your groups clean and safe.</p>
                 </div>
             </div>
-            <div class="col-md-4 col-sm-6">
-                <div class="card bg-dark border-secondary h-100 p-4 feature-card">
-                    <div class="feature-icon text-cyan mb-3">
-                        <i class="fas fa-eye-slash fa-2x"></i>
-                    </div>
-                    <h5 class="text-white">View-Once Saver</h5>
-                    <p class="text-muted mb-0">Save view-once photos and videos before they disappear.</p>
+            <div class="col-md-4">
+                <div class="card card-cyber feature-card h-100">
+                    <i class="fas fa-eye-slash text-cyan"></i>
+                    <h5>View-Once Saver</h5>
+                    <p>Save view-once media automatically before it disappears.</p>
                 </div>
             </div>
-            <div class="col-md-4 col-sm-6">
-                <div class="card bg-dark border-secondary h-100 p-4 feature-card">
-                    <div class="feature-icon text-green mb-3">
-                        <i class="fas fa-brain fa-2x"></i>
-                    </div>
-                    <h5 class="text-white">GPT Chat</h5>
-                    <p class="text-muted mb-0">Built-in AI chat powered by GPT for intelligent conversations.</p>
+            <div class="col-md-4">
+                <div class="card card-cyber feature-card h-100">
+                    <i class="fas fa-brain text-purple"></i>
+                    <h5>GPT Chat</h5>
+                    <p>Built-in GPT integration for smart conversational AI in your group.</p>
                 </div>
             </div>
-            <div class="col-md-4 col-sm-6">
-                <div class="card bg-dark border-secondary h-100 p-4 feature-card">
-                    <div class="feature-icon text-green mb-3">
-                        <i class="fas fa-clock fa-2x"></i>
-                    </div>
-                    <h5 class="text-white">24/7 Uptime</h5>
-                    <p class="text-muted mb-0">Your bot runs around the clock with automatic restarts.</p>
+            <div class="col-md-4">
+                <div class="card card-cyber feature-card h-100">
+                    <i class="fas fa-clock text-cyan"></i>
+                    <h5>24/7 Uptime</h5>
+                    <p>Your bot runs around the clock. Monitor and manage it from your dashboard.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Live Stats -->
+<section class="py-5 border-top border-secondary">
+    <div class="container">
+        <h2 class="text-center mb-4">Live Stats</h2>
+        <div class="row stats-row">
+            <div class="col-md-4">
+                <div class="stat-item">
+                    <div class="stat-number" id="stat-bots">{{ total_bots }}</div>
+                    <div class="stat-label">Total Bots</div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="stat-item">
+                    <div class="stat-number text-green" id="stat-running">{{ running_bots }}</div>
+                    <div class="stat-label">Running</div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="stat-item">
+                    <div class="stat-number text-cyan" id="stat-users">{{ total_users }}</div>
+                    <div class="stat-label">Users</div>
                 </div>
             </div>
         </div>
@@ -149,29 +124,91 @@
 <!-- CTA -->
 <section class="py-5 text-center">
     <div class="container">
-        <h2 class="fw-bold mb-3">Ready to <span class="text-cyan">Launch</span>?</h2>
-        <p class="text-muted mb-4">Join thousands of users deploying Telegram bots with BotHub.</p>
-        <a href="/deploy" class="btn btn-purple btn-lg px-5">
-            <i class="fas fa-rocket me-2"></i>Deploy Your Bot Now
-        </a>
+        <h2>Ready to Deploy?</h2>
+        <p class="text-secondary mb-4">Join today and deploy your first bot in under 2 minutes.</p>
+        {% if session.get('user_id') %}
+        <a href="/deploy" class="btn btn-purple btn-lg"><i class="fas fa-rocket me-2"></i>Deploy Now</a>
+        {% else %}
+        <a href="#" class="btn btn-purple btn-lg" data-bs-toggle="modal" data-bs-target="#signupModal"><i class="fas fa-rocket me-2"></i>Get Started Free</a>
+        {% endif %}
     </div>
 </section>
+
+<!-- Login Modal -->
+<div class="modal fade" id="loginModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title text-purple"><i class="fas fa-sign-in-alt me-2"></i>Sign In</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <form method="POST" action="/auth/login">
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label">Username</label>
+                        <input type="text" name="username" class="form-control" placeholder="Enter username" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Password</label>
+                        <input type="password" name="password" class="form-control" placeholder="Enter password" required>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-purple">Sign In</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Signup Modal -->
+<div class="modal fade" id="signupModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title text-cyan"><i class="fas fa-user-plus me-2"></i>Create Account</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <form method="POST" action="/auth/signup">
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label">Username</label>
+                        <input type="text" name="username" class="form-control" placeholder="Choose a username" required minlength="3">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Email (optional)</label>
+                        <input type="email" name="email" class="form-control" placeholder="your@email.com">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Password</label>
+                        <input type="password" name="password" class="form-control" placeholder="Min 4 characters" required minlength="4">
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-cyan">Create Account</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
 {% endblock %}
 
 {% block scripts %}
 <script>
-    async function loadStats() {
-        try {
-            const r = await fetch('/api/stats');
-            const d = await r.json();
-            if (d.ok) {
-                document.getElementById('stat-bots').textContent = d.total_bots;
-                document.getElementById('stat-running').textContent = d.running_bots;
-                document.getElementById('stat-users').textContent = d.total_users;
-            }
-        } catch(e) {}
-    }
-    loadStats();
-    setInterval(loadStats, 15000);
+// Refresh live stats every 10 seconds
+setInterval(async () => {
+    try {
+        const r = await fetch('/api/stats');
+        const d = await r.json();
+        if (d.ok) {
+            document.getElementById('stat-bots').textContent = d.total_bots;
+            document.getElementById('stat-running').textContent = d.running_bots;
+            document.getElementById('stat-users').textContent = d.total_users;
+        }
+    } catch(e) {}
+}, 10000);
 </script>
 {% endblock %}
