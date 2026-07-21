@@ -293,13 +293,13 @@ def api_deploy():
 
     # Write .env file
     env_lines = [
-        f"API_ID={api_id}",
-        f"API_HASH={api_hash}",
-        f"PHONE={phone}",
-        f"SUDO_USER={sudo_user}",
+        f'API_ID="{api_id}"',
+        f'API_HASH="{api_hash}"',
+        f'PHONE="{phone}"',
+        f'SUDO_USER="{sudo_user}"',
     ]
     if bot_token:
-        env_lines.append(f"BOT_TOKEN={bot_token}")
+        env_lines.append(f'BOT_TOKEN="{bot_token}"')
     (bot_dir / ".env").write_text("\n".join(env_lines) + "\n")
 
     # Copy the bot template app.py into the bot's directory
@@ -311,7 +311,7 @@ def api_deploy():
 
     # Create requirements.txt for the bot
     (bot_dir / "requirements.txt").write_text(
-        "telethon\npython-dotenv\naiohttp\n"
+        "telethon\npython-dotenv\naiohttp\nyt-dlp\nhachoir\npython-dateutil\nPillow\ngtts\n"
     )
 
     # Start venv + pip install in background thread
