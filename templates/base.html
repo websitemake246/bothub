@@ -3,78 +3,86 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{% block title %}BotHub{% endblock %} - Deploy Telegram Bots</title>
+    <title>{% block title %}BotHub{% endblock %}</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" rel="stylesheet">
-    <link href="{{ url_for('static', filename='style.css') }}" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
     {% block head %}{% endblock %}
 </head>
 <body>
     <!-- Navbar -->
-    <nav class="navbar navbar-expand-lg navbar-custom sticky-top">
+    <nav class="navbar navbar-expand-lg navbar-dark border-bottom border-secondary">
         <div class="container">
-            <a class="navbar-brand navbar-brand-custom" href="/">
-                <i class="fas fa-robot me-2"></i>BotHub
+            <a class="navbar-brand fw-bold" href="/">
+                <i class="fas fa-robot me-2"></i>
+                <span class="text-purple">Bot</span><span class="text-cyan">Hub</span>
             </a>
-            <button class="navbar-toggler border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
-                <i class="fas fa-bars text-secondary"></i>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                <span class="navbar-toggler-icon"></span>
             </button>
             <div class="collapse navbar-collapse" id="navbarNav">
                 <ul class="navbar-nav me-auto">
                     <li class="nav-item">
-                        <a class="nav-link {% if request.path == '/' %}active{% endif %}" href="/">Home</a>
+                        <a class="nav-link" href="/"><i class="fas fa-home me-1"></i> Home</a>
                     </li>
-                    {% if session.get('user_id') %}
-                    <li class="nav-item">
-                        <a class="nav-link {% if request.path == '/dashboard' %}active{% endif %}" href="/dashboard">
-                            <i class="fas fa-chart-line me-1"></i>Dashboard
-                        </a>
+                    <li class="nav-item" id="nav-dashboard" style="display:none">
+                        <a class="nav-link" href="/dashboard"><i class="fas fa-tachometer-alt me-1"></i> Dashboard</a>
                     </li>
-                    <li class="nav-item">
-                        <a class="nav-link {% if request.path == '/deploy' %}active{% endif %}" href="/deploy">
-                            <i class="fas fa-rocket me-1"></i>Deploy
-                        </a>
+                    <li class="nav-item" id="nav-deploy" style="display:none">
+                        <a class="nav-link" href="/deploy"><i class="fas fa-rocket me-1"></i> Deploy</a>
                     </li>
-                    {% endif %}
-                    {% if session.get('is_admin') %}
-                    <li class="nav-item">
-                        <a class="nav-link {% if request.path == '/admin' %}active{% endif %}" href="/admin">
-                            <i class="fas fa-shield-halved me-1"></i>Admin
-                        </a>
+                    <li class="nav-item" id="nav-admin" style="display:none">
+                        <a class="nav-link" href="/admin"><i class="fas fa-shield-alt me-1"></i> Admin</a>
                     </li>
-                    {% endif %}
                 </ul>
                 <ul class="navbar-nav">
-                    {% if session.get('user_id') %}
-                    <li class="nav-item dropdown">
-                        <a class="nav-link dropdown-toggle" href="#" data-bs-toggle="dropdown">
-                            <i class="fas fa-user-circle me-1"></i>{{ session.get('username', 'User') }}
-                        </a>
-                        <ul class="dropdown-menu dropdown-menu-end" style="background-color: var(--bg-card); border: 1px solid var(--border);">
-                            <li><a class="dropdown-item text-danger" href="#" onclick="logout()">
-                                <i class="fas fa-sign-out-alt me-2"></i>Sign Out
-                            </a></li>
-                        </ul>
+                    <!-- Logged out -->
+                    <li class="nav-item" id="nav-auth-logged-out">
+                        <div class="dropdown">
+                            <button class="btn btn-outline-purple dropdown-toggle" data-bs-toggle="dropdown">
+                                <i class="fas fa-user me-1"></i> Account
+                            </button>
+                            <ul class="dropdown-menu dropdown-menu-end bg-dark border-secondary">
+                                <li>
+                                    <div class="px-3 py-2">
+                                        <h6 class="text-cyan mb-2"><i class="fas fa-sign-in-alt me-1"></i> Sign In</h6>
+                                        <form id="loginForm" class="vstack gap-2">
+                                            <input type="text" class="form-control form-control-sm" placeholder="Username" id="login-username" required>
+                                            <input type="password" class="form-control form-control-sm" placeholder="Password" id="login-password" required>
+                                            <button type="submit" class="btn btn-cyan btn-sm w-100">Sign In</button>
+                                        </form>
+                                    </div>
+                                </li>
+                                <li><hr class="dropdown-divider border-secondary"></li>
+                                <li>
+                                    <div class="px-3 py-2">
+                                        <h6 class="text-purple mb-2"><i class="fas fa-user-plus me-1"></i> Sign Up</h6>
+                                        <form id="registerForm" class="vstack gap-2">
+                                            <input type="text" class="form-control form-control-sm" placeholder="Username" id="reg-username" required>
+                                            <input type="email" class="form-control form-control-sm" placeholder="Email" id="reg-email">
+                                            <input type="password" class="form-control form-control-sm" placeholder="Password" id="reg-password" required>
+                                            <button type="submit" class="btn btn-purple btn-sm w-100">Sign Up</button>
+                                        </form>
+                                    </div>
+                                </li>
+                            </ul>
+                        </div>
                     </li>
-                    {% else %}
-                    <li class="nav-item dropdown">
-                        <a class="nav-link dropdown-toggle" href="#" data-bs-toggle="dropdown">
-                            <i class="fas fa-user-circle me-1"></i>Account
-                        </a>
-                        <ul class="dropdown-menu dropdown-menu-end" style="background-color: var(--bg-card); border: 1px solid var(--border);">
-                            <li>
-                                <a class="dropdown-item" href="#" data-bs-toggle="modal" data-bs-target="#loginModal">
-                                    <i class="fas fa-sign-in-alt me-2"></i>Sign In
-                                </a>
-                            </li>
-                            <li>
-                                <a class="dropdown-item" href="#" data-bs-toggle="modal" data-bs-target="#signupModal">
-                                    <i class="fas fa-user-plus me-2"></i>Sign Up
-                                </a>
-                            </li>
-                        </ul>
+                    <!-- Logged in -->
+                    <li class="nav-item" id="nav-auth-logged-in" style="display:none">
+                        <div class="dropdown">
+                            <button class="btn btn-outline-cyan dropdown-toggle" data-bs-toggle="dropdown">
+                                <i class="fas fa-user me-1"></i>
+                                <span id="nav-username">User</span>
+                            </button>
+                            <ul class="dropdown-menu dropdown-menu-end bg-dark border-secondary">
+                                <li><a class="dropdown-item" href="/dashboard"><i class="fas fa-tachometer-alt me-2"></i>Dashboard</a></li>
+                                <li><a class="dropdown-item" href="/deploy"><i class="fas fa-rocket me-2"></i>Deploy Bot</a></li>
+                                <li><hr class="dropdown-divider border-secondary"></li>
+                                <li><a class="dropdown-item text-danger" href="#" id="logoutBtn"><i class="fas fa-sign-out-alt me-2"></i>Logout</a></li>
+                            </ul>
+                        </div>
                     </li>
-                    {% endif %}
                 </ul>
             </div>
         </div>
@@ -83,154 +91,98 @@
     <!-- Flash Messages -->
     <div class="container mt-3">
         {% with messages = get_flashed_messages(with_categories=true) %}
-            {% if messages %}
-                {% for category, message in messages %}
-                    <div class="alert alert-{{ 'success' if category == 'success' else 'danger' }} alert-custom alert-dismissible fade show">
-                        {{ message }}
-                        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-                    </div>
-                {% endfor %}
-            {% endif %}
+        {% if messages %}
+            {% for category, message in messages %}
+            <div class="alert alert-{{ category }} alert-dismissible fade show" role="alert">
+                {{ message }}
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            </div>
+            {% endfor %}
+        {% endif %}
         {% endwith %}
     </div>
 
     <!-- Main Content -->
-    <main>
-        {% block content %}{% endblock %}
-    </main>
+    {% block content %}{% endblock %}
 
     <!-- Footer -->
-    <footer class="footer">
-        <div class="container">
-            <p class="mb-1">
-                <i class="fas fa-robot me-2"></i>
-                <strong class="text-purple">BotHub</strong> — Deploy Your Telegram Bots
+    <footer class="mt-5 py-4 border-top border-secondary">
+        <div class="container text-center">
+            <p class="text-muted mb-1">
+                <i class="fas fa-robot me-1"></i>
+                <span class="text-purple">Bot</span><span class="text-cyan">Hub</span> &mdash; Deploy Telegram Bots in One Click
             </p>
-            <small class="text-muted">Powered by Telethon &bull; Built with <i class="fas fa-heart text-red"></i></small>
+            <small class="text-muted">&copy; 2026 BotHub. All rights reserved.</small>
         </div>
     </footer>
 
-    <!-- Login Modal -->
-    <div class="modal fade" id="loginModal" tabindex="-1">
-        <div class="modal-dialog">
-            <div class="modal-content modal-content-dark">
-                <div class="modal-header">
-                    <h5 class="modal-title"><i class="fas fa-sign-in-alt me-2"></i>Sign In</h5>
-                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
-                </div>
-                <div class="modal-body">
-                    <div id="loginError" class="alert alert-danger-custom d-none"></div>
-                    <form id="loginForm" onsubmit="return handleLogin(event)">
-                        <div class="mb-3">
-                            <label class="form-label-dark">Username</label>
-                            <input type="text" class="form-control form-control-dark" id="loginUsername" required autocomplete="username">
-                        </div>
-                        <div class="mb-3">
-                            <label class="form-label-dark">Password</label>
-                            <input type="password" class="form-control form-control-dark" id="loginPassword" required autocomplete="current-password">
-                        </div>
-                        <button type="submit" class="btn btn-purple w-100">
-                            <i class="fas fa-sign-in-alt me-2"></i>Sign In
-                        </button>
-                    </form>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <!-- Signup Modal -->
-    <div class="modal fade" id="signupModal" tabindex="-1">
-        <div class="modal-dialog">
-            <div class="modal-content modal-content-dark">
-                <div class="modal-header">
-                    <h5 class="modal-title"><i class="fas fa-user-plus me-2"></i>Sign Up</h5>
-                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
-                </div>
-                <div class="modal-body">
-                    <div id="signupError" class="alert alert-danger-custom d-none"></div>
-                    <form id="signupForm" onsubmit="return handleSignup(event)">
-                        <div class="mb-3">
-                            <label class="form-label-dark">Username</label>
-                            <input type="text" class="form-control form-control-dark" id="signupUsername" required>
-                        </div>
-                        <div class="mb-3">
-                            <label class="form-label-dark">Email</label>
-                            <input type="email" class="form-control form-control-dark" id="signupEmail" required>
-                        </div>
-                        <div class="mb-3">
-                            <label class="form-label-dark">Password</label>
-                            <input type="password" class="form-control form-control-dark" id="signupPassword" required minlength="6">
-                        </div>
-                        <button type="submit" class="btn btn-purple w-100">
-                            <i class="fas fa-user-plus me-2"></i>Create Account
-                        </button>
-                    </form>
-                </div>
-            </div>
-        </div>
-    </div>
-
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
     <script>
-        async function handleLogin(e) {
-            e.preventDefault();
-            const errDiv = document.getElementById('loginError');
-            errDiv.classList.add('d-none');
+        // ---- Auth state management ----
+        async function checkAuth() {
             try {
-                const res = await fetch('/api/login', {
-                    method: 'POST',
-                    headers: {'Content-Type': 'application/json'},
-                    body: JSON.stringify({
-                        username: document.getElementById('loginUsername').value,
-                        password: document.getElementById('loginPassword').value
-                    })
-                });
-                const data = await res.json();
-                if (data.success) {
-                    window.location.href = data.redirect || '/dashboard';
+                const r = await fetch('/api/me');
+                const d = await r.json();
+                if (d.logged_in) {
+                    document.getElementById('nav-auth-logged-out').style.display = 'none';
+                    document.getElementById('nav-auth-logged-in').style.display = 'block';
+                    document.getElementById('nav-username').textContent = d.username;
+                    document.getElementById('nav-dashboard').style.display = 'block';
+                    document.getElementById('nav-deploy').style.display = 'block';
+                    if (d.is_admin) {
+                        document.getElementById('nav-admin').style.display = 'block';
+                    }
                 } else {
-                    errDiv.textContent = data.error || 'Login failed';
-                    errDiv.classList.remove('d-none');
+                    document.getElementById('nav-auth-logged-out').style.display = 'block';
+                    document.getElementById('nav-auth-logged-in').style.display = 'none';
                 }
-            } catch(err) {
-                errDiv.textContent = 'Network error';
-                errDiv.classList.remove('d-none');
-            }
-            return false;
+            } catch(e) { /* stay logged out */ }
         }
 
-        async function handleSignup(e) {
+        document.getElementById('loginForm').addEventListener('submit', async (e) => {
             e.preventDefault();
-            const errDiv = document.getElementById('signupError');
-            errDiv.classList.add('d-none');
-            try {
-                const res = await fetch('/api/register', {
-                    method: 'POST',
-                    headers: {'Content-Type': 'application/json'},
-                    body: JSON.stringify({
-                        username: document.getElementById('signupUsername').value,
-                        email: document.getElementById('signupEmail').value,
-                        password: document.getElementById('signupPassword').value
-                    })
-                });
-                const data = await res.json();
-                if (data.success) {
-                    window.location.href = data.redirect || '/dashboard';
-                } else {
-                    errDiv.textContent = data.error || 'Registration failed';
-                    errDiv.classList.remove('d-none');
-                }
-            } catch(err) {
-                errDiv.textContent = 'Network error';
-                errDiv.classList.remove('d-none');
+            const r = await fetch('/api/login', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({
+                    username: document.getElementById('login-username').value,
+                    password: document.getElementById('login-password').value,
+                })
+            });
+            const d = await r.json();
+            if (d.ok) {
+                location.reload();
+            } else {
+                alert(d.error || 'Login failed');
             }
-            return false;
-        }
+        });
 
-        async function logout() {
-            await fetch('/api/logout');
-            window.location.href = '/';
-        }
+        document.getElementById('registerForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const r = await fetch('/api/register', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({
+                    username: document.getElementById('reg-username').value,
+                    email: document.getElementById('reg-email').value,
+                    password: document.getElementById('reg-password').value,
+                })
+            });
+            const d = await r.json();
+            if (d.ok) {
+                location.reload();
+            } else {
+                alert(d.error || 'Registration failed');
+            }
+        });
+
+        document.getElementById('logoutBtn').addEventListener('click', async (e) => {
+            e.preventDefault();
+            await fetch('/api/logout', {method: 'POST'});
+            location.reload();
+        });
+
+        checkAuth();
     </script>
     {% block scripts %}{% endblock %}
 </body>

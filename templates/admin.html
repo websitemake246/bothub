@@ -1,97 +1,102 @@
 {% extends "base.html" %}
-
-{% block title %}Admin Dashboard{% endblock %}
+{% block title %}BotHub — Admin Dashboard{% endblock %}
 
 {% block content %}
-<div class="container py-4">
-    <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
-        <h2 class="fw-bold mb-0">
-            <i class="fas fa-shield-halved me-2 text-cyan"></i>Admin Dashboard
-        </h2>
-        <span class="status-badge running">
-            <i class="fas fa-circle me-1" style="font-size: 0.5rem;"></i>API Connected (Local)
-        </span>
-    </div>
+<div class="container py-5">
+    <h2 class="fw-bold mb-4">
+        <i class="fas fa-shield-alt text-purple me-2"></i>
+        Admin <span class="text-cyan">Dashboard</span>
+    </h2>
 
-    <!-- Stats Cards -->
+    <!-- Stats -->
     <div class="row g-3 mb-4">
         <div class="col-md-3 col-6">
-            <div class="stat-card">
-                <div class="stat-number text-purple" id="adminTotalBots">0</div>
-                <div class="stat-label">Total Bots</div>
+            <div class="card bg-dark border-secondary text-center p-3">
+                <h4 class="text-purple fw-bold mb-0" id="admin-bots">--</h4>
+                <small class="text-muted">Total Bots</small>
             </div>
         </div>
         <div class="col-md-3 col-6">
-            <div class="stat-card">
-                <div class="stat-number text-green" id="adminRunningBots">0</div>
-                <div class="stat-label">Running</div>
+            <div class="card bg-dark border-secondary text-center p-3">
+                <h4 class="text-cyan fw-bold mb-0" id="admin-running">--</h4>
+                <small class="text-muted">Running</small>
             </div>
         </div>
         <div class="col-md-3 col-6">
-            <div class="stat-card">
-                <div class="stat-number text-cyan" id="adminTotalUsers">0</div>
-                <div class="stat-label">Users</div>
+            <div class="card bg-dark border-secondary text-center p-3">
+                <h4 class="text-green fw-bold mb-0" id="admin-users">--</h4>
+                <small class="text-muted">Users</small>
             </div>
         </div>
         <div class="col-md-3 col-6">
-            <div class="stat-card">
-                <div class="stat-number text-yellow" id="adminUptime">0m</div>
-                <div class="stat-label">Uptime</div>
+            <div class="card bg-dark border-secondary text-center p-3">
+                <h4 class="text-yellow fw-bold mb-0" id="admin-uptime">--</h4>
+                <small class="text-muted">Uptime</small>
             </div>
+        </div>
+    </div>
+
+    <!-- API Status -->
+    <div class="card bg-dark border-secondary mb-4">
+        <div class="card-body d-flex justify-content-between align-items-center">
+            <span class="text-muted"><i class="fas fa-server me-2"></i>API Status</span>
+            <span class="badge bg-success"><i class="fas fa-circle me-1 fa-sm"></i>Connected (Local)</span>
         </div>
     </div>
 
     <!-- All Bots Table -->
-    <div class="table-dark-custom">
-        <div class="p-3 d-flex justify-content-between align-items-center">
-            <h5 class="fw-bold mb-0">All Bots</h5>
-            <button class="btn btn-sm-action btn-outline-purple" onclick="loadAdminBots()">
+    <div class="card bg-dark border-secondary">
+        <div class="card-header border-secondary d-flex justify-content-between align-items-center">
+            <h5 class="mb-0 text-white"><i class="fas fa-list me-2"></i>All Bots</h5>
+            <button class="btn btn-sm btn-outline-cyan" onclick="loadAdminBots()">
                 <i class="fas fa-sync me-1"></i>Refresh
             </button>
         </div>
-        <div class="table-responsive">
-            <table class="table table-dark mb-0">
-                <thead>
-                    <tr>
-                        <th>ID</th>
-                        <th>Name</th>
-                        <th>Owner</th>
-                        <th>Status</th>
-                        <th>Uptime</th>
-                        <th>Actions</th>
-                    </tr>
-                </thead>
-                <tbody id="adminBotsTable">
-                    <tr>
-                        <td colspan="6" class="text-center py-4 text-muted">
-                            <div class="spinner-border spinner-border-custom text-purple me-2"></div>
-                            Loading...
-                        </td>
-                    </tr>
-                </tbody>
-            </table>
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-dark table-hover mb-0">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Name</th>
+                            <th>Owner</th>
+                            <th>Status</th>
+                            <th>Uptime</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="admin-bots-table">
+                        <tr>
+                            <td colspan="6" class="text-center text-muted py-4">
+                                <div class="spinner-border spinner-border-sm me-2"></div>Loading...
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
         </div>
     </div>
-</div>
 
-<!-- Logs Modal -->
-<div class="modal fade" id="adminLogsModal" tabindex="-1">
-    <div class="modal-dialog modal-lg">
-        <div class="modal-content modal-content-dark">
-            <div class="modal-header">
-                <h5 class="modal-title">
-                    <i class="fas fa-file-alt me-2"></i>Logs: <span id="adminLogsBotName" class="text-purple"></span>
-                </h5>
-                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
-            </div>
-            <div class="modal-body">
-                <div class="log-content" id="adminLogsContent">Loading logs...</div>
-            </div>
-            <div class="modal-footer">
-                <button type="button" class="btn btn-sm-action btn-outline-purple" onclick="refreshAdminLogs()">
-                    <i class="fas fa-sync me-1"></i>Refresh
-                </button>
-                <button type="button" class="btn btn-sm-action btn-outline-purple" data-bs-dismiss="modal">Close</button>
+    <!-- Logs Modal -->
+    <div class="modal fade" id="adminLogsModal" tabindex="-1">
+        <div class="modal-dialog modal-lg modal-dialog-scrollable">
+            <div class="modal-content bg-dark border-secondary">
+                <div class="modal-header border-secondary">
+                    <h5 class="modal-title">
+                        <i class="fas fa-file-alt text-cyan me-2"></i>
+                        Bot Logs — <span id="admin-logs-bot-name">--</span>
+                    </h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <pre id="admin-logs-content" class="bg-black text-green p-3 rounded border border-secondary" style="max-height:500px;overflow-y:auto;font-size:0.85rem;">Loading...</pre>
+                </div>
+                <div class="modal-footer border-secondary">
+                    <button type="button" class="btn btn-outline-secondary btn-sm" onclick="refreshAdminLogs()">
+                        <i class="fas fa-sync me-1"></i>Refresh
+                    </button>
+                    <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Close</button>
+                </div>
             </div>
         </div>
     </div>
@@ -100,103 +105,145 @@
 
 {% block scripts %}
 <script>
-    let currentAdminLogsBotId = null;
+let currentAdminLogBotId = null;
+let adminLogsModal = null;
 
-    async function loadAdminBots() {
-        try {
-            const res = await fetch('/api/admin/bots');
-            const data = await res.json();
-            const tbody = document.getElementById('adminBotsTable');
-            
-            if (!data.success || data.bots.length === 0) {
-                tbody.innerHTML = '<tr><td colspan="6" class="text-center py-4 text-muted">No bots deployed</td></tr>';
-                return;
-            }
-            
-            let html = '';
-            for (const bot of data.bots) {
-                const statusClass = bot.status || 'stopped';
-                const statusLabel = statusClass.charAt(0).toUpperCase() + statusClass.slice(1);
-                const shortId = bot.id.substring(0, 8) + '...';
-                
-                let actions = '';
-                if (statusClass === 'running') {
-                    actions += `<button class="btn btn-sm-action btn-outline-danger me-1" onclick="adminStopBot('${bot.id}')" title="Stop"><i class="fas fa-stop"></i></button>`;
-                } else if (statusClass !== 'installing') {
-                    actions += `<button class="btn btn-sm-action btn-outline-purple me-1" onclick="adminStartBot('${bot.id}')" title="Start"><i class="fas fa-play"></i></button>`;
-                }
-                actions += `<button class="btn btn-sm-action btn-outline-cyan me-1" onclick="adminViewLogs('${bot.id}', '${bot.name}')" title="Logs"><i class="fas fa-file-alt"></i></button>`;
-                actions += `<button class="btn btn-sm-action btn-outline-danger" onclick="adminDeleteBot('${bot.id}', '${bot.name}')" title="Delete"><i class="fas fa-trash"></i></button>`;
-                
-                html += `<tr>
-                    <td><code style="color: var(--text-secondary);">${shortId}</code></td>
-                    <td><strong>${bot.name}</strong></td>
-                    <td>${bot.owner || 'Unknown'}</td>
-                    <td><span class="status-badge ${statusClass}">${statusLabel}</span></td>
-                    <td>${bot.uptime || '-'}</td>
-                    <td><div class="d-flex gap-1">${actions}</div></td>
-                </tr>`;
-            }
-            tbody.innerHTML = html;
-        } catch(err) {
-            console.error('Failed to load admin bots:', err);
+function statusBadge(status) {
+    const map = {
+        running: '<span class="badge bg-success"><i class="fas fa-circle me-1 fa-sm"></i>Running</span>',
+        stopped: '<span class="badge bg-secondary"><i class="fas fa-stop me-1 fa-sm"></i>Stopped</span>',
+        installing: '<span class="badge bg-warning text-dark"><i class="fas fa-spinner fa-spin me-1 fa-sm"></i>Installing</span>',
+        starting: '<span class="badge bg-info"><i class="fas fa-spinner fa-spin me-1 fa-sm"></i>Starting</span>',
+        error: '<span class="badge bg-danger"><i class="fas fa-exclamation me-1 fa-sm"></i>Error</span>',
+    };
+    return map[status] || `<span class="badge bg-dark">${status}</span>`;
+}
+
+function formatUptime(seconds) {
+    if (!seconds) return '--';
+    const h = Math.floor(seconds / 3600);
+    const m = Math.floor((seconds % 3600) / 60);
+    return h > 0 ? `${h}h ${m}m` : `${m}m`;
+}
+
+async function loadAdminStats() {
+    try {
+        const r = await fetch('/api/admin/stats');
+        const d = await r.json();
+        if (d.ok) {
+            document.getElementById('admin-bots').textContent = d.total_bots;
+            document.getElementById('admin-running').textContent = d.running_bots;
+            document.getElementById('admin-users').textContent = d.total_users;
+            const h = Math.floor(d.uptime_seconds / 3600);
+            const m = Math.floor((d.uptime_seconds % 3600) / 60);
+            document.getElementById('admin-uptime').textContent = `${h}h ${m}m`;
         }
-    }
+    } catch(e) {}
+}
 
-    async function loadAdminStats() {
-        try {
-            const res = await fetch('/api/admin/stats');
-            const data = await res.json();
-            if (data.success) {
-                document.getElementById('adminTotalBots').textContent = data.stats.total_bots || 0;
-                document.getElementById('adminRunningBots').textContent = data.stats.running_bots || 0;
-                document.getElementById('adminTotalUsers').textContent = data.stats.total_users || 0;
-                document.getElementById('adminUptime').textContent = data.stats.uptime || '0m';
-            }
-        } catch(err) {}
-    }
+async function loadAdminBots() {
+    try {
+        const r = await fetch('/api/admin/bots');
+        const d = await r.json();
+        if (!d.ok) return;
 
-    async function adminStartBot(id) {
-        await fetch('/api/bot/' + id + '/start', { method: 'POST', headers: {'Content-Type': 'application/json'} });
-        setTimeout(() => { loadAdminBots(); loadAdminStats(); }, 1000);
-    }
-
-    async function adminStopBot(id) {
-        await fetch('/api/bot/' + id + '/stop', { method: 'POST', headers: {'Content-Type': 'application/json'} });
-        loadAdminBots();
-        loadAdminStats();
-    }
-
-    async function adminDeleteBot(id, name) {
-        if (!confirm('Delete "' + name + '"?')) return;
-        await fetch('/api/bot/' + id + '/delete', { method: 'POST', headers: {'Content-Type': 'application/json'} });
-        loadAdminBots();
-        loadAdminStats();
-    }
-
-    function adminViewLogs(id, name) {
-        currentAdminLogsBotId = id;
-        document.getElementById('adminLogsBotName').textContent = name;
-        document.getElementById('adminLogsContent').textContent = 'Loading...';
-        new bootstrap.Modal(document.getElementById('adminLogsModal')).show();
-        refreshAdminLogs();
-    }
-
-    async function refreshAdminLogs() {
-        if (!currentAdminLogsBotId) return;
-        try {
-            const res = await fetch('/api/bot/' + currentAdminLogsBotId + '/logs');
-            const data = await res.json();
-            const content = document.getElementById('adminLogsContent');
-            content.textContent = data.logs || 'No logs available';
-            content.scrollTop = content.scrollHeight;
-        } catch(err) {
-            document.getElementById('adminLogsContent').textContent = 'Failed to load logs';
+        const bots = d.bots;
+        const tbody = document.getElementById('admin-bots-table');
+        if (bots.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="6" class="text-center text-muted py-4">No bots deployed yet</td></tr>';
+            return;
         }
-    }
 
-    loadAdminBots();
-    loadAdminStats();
-    setInterval(() => { loadAdminBots(); loadAdminStats(); }, 15000);
+        tbody.innerHTML = bots.map(b => `
+            <tr>
+                <td><code class="text-cyan">${b.id}</code></td>
+                <td class="text-white">${b.name}</td>
+                <td class="text-muted">${b.owner_name || b.owner}</td>
+                <td>${statusBadge(b.status)}</td>
+                <td class="text-green">${formatUptime(b.uptime)}</td>
+                <td>
+                    <div class="btn-group btn-group-sm">
+                        ${b.status !== 'running' && b.status !== 'starting' ? `
+                            <button class="btn btn-outline-success btn-sm" onclick="adminStartBot('${b.id}')" title="Start">
+                                <i class="fas fa-play"></i>
+                            </button>` : ''}
+                        ${b.status === 'running' || b.status === 'starting' ? `
+                            <button class="btn btn-outline-warning btn-sm" onclick="adminStopBot('${b.id}')" title="Stop">
+                                <i class="fas fa-stop"></i>
+                            </button>` : ''}
+                        <button class="btn btn-outline-info btn-sm" onclick="adminViewLogs('${b.id}', '${b.name}')" title="Logs">
+                            <i class="fas fa-file-alt"></i>
+                        </button>
+                        <button class="btn btn-outline-danger btn-sm" onclick="adminDeleteBot('${b.id}', '${b.name}')" title="Delete">
+                            <i class="fas fa-trash"></i>
+                        </button>
+                    </div>
+                </td>
+            </tr>
+        `).join('');
+
+    } catch(e) {
+        document.getElementById('admin-bots-table').innerHTML = `
+            <tr><td colspan="6" class="text-center text-danger py-4">Error loading bots: ${e.message}</td></tr>`;
+    }
+}
+
+async function adminStartBot(id) {
+    try {
+        const r = await fetch(`/api/bot/${id}/start`, { method: 'POST' });
+        const d = await r.json();
+        if (d.ok) setTimeout(loadAdminBots, 1000);
+        else alert(d.error || 'Failed');
+    } catch(e) { alert('Error: ' + e.message); }
+}
+
+async function adminStopBot(id) {
+    try {
+        const r = await fetch(`/api/bot/${id}/stop`, { method: 'POST' });
+        const d = await r.json();
+        if (d.ok) setTimeout(loadAdminBots, 500);
+        else alert(d.error || 'Failed');
+    } catch(e) { alert('Error: ' + e.message); }
+}
+
+async function adminDeleteBot(id, name) {
+    if (!confirm(`Delete bot "${name}"?`)) return;
+    try {
+        const r = await fetch(`/api/bot/${id}/delete`, { method: 'POST' });
+        const d = await r.json();
+        if (d.ok) loadAdminBots();
+        else alert(d.error || 'Failed');
+    } catch(e) { alert('Error: ' + e.message); }
+}
+
+function adminViewLogs(id, name) {
+    currentAdminLogBotId = id;
+    document.getElementById('admin-logs-bot-name').textContent = name;
+    if (!adminLogsModal) adminLogsModal = new bootstrap.Modal(document.getElementById('adminLogsModal'));
+    adminLogsModal.show();
+    refreshAdminLogs();
+}
+
+async function refreshAdminLogs() {
+    if (!currentAdminLogBotId) return;
+    const el = document.getElementById('admin-logs-content');
+    el.textContent = 'Loading...';
+    try {
+        const r = await fetch(`/api/bot/${currentAdminLogBotId}/logs`);
+        const d = await r.json();
+        if (d.ok) {
+            el.textContent = d.logs.join('\n') || '(no logs yet)';
+            el.scrollTop = el.scrollHeight;
+        } else {
+            el.textContent = 'Error: ' + (d.error || 'Failed');
+        }
+    } catch(e) {
+        el.textContent = 'Error: ' + e.message;
+    }
+}
+
+loadAdminStats();
+loadAdminBots();
+setInterval(() => { loadAdminStats(); loadAdminBots(); }, 15000);
 </script>
 {% endblock %}

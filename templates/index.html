@@ -1,50 +1,48 @@
 {% extends "base.html" %}
-
-{% block title %}Home{% endblock %}
+{% block title %}BotHub — Deploy Telegram Bots{% endblock %}
 
 {% block content %}
 <!-- Hero Section -->
-<section class="hero">
-    <div class="container">
-        <h1 class="mb-3">
-            Deploy Your Telegram Bot<br>
-            <span class="gradient-text">in One Click</span>
+<section class="hero-section text-center py-5">
+    <div class="container py-5">
+        <h1 class="display-3 fw-bold mb-3">
+            Deploy Your <span class="text-purple">Telegram</span> Bot<br>
+            in <span class="text-cyan">One Click</span>
         </h1>
-        <p>
-            Zero setup required. Just enter your Telegram API credentials, 
-            click deploy, and your bot goes live instantly. 24/7 uptime guaranteed.
+        <p class="lead text-muted mb-4 mx-auto" style="max-width: 600px;">
+            The fastest way to get your Telegram bot online. No server setup, no DevOps headaches — just enter your credentials and click deploy.
         </p>
-        <div class="d-flex gap-3 justify-content-center flex-wrap">
-            <a href="#" class="btn btn-purple btn-lg" data-bs-toggle="modal" data-bs-target="#signupModal">
+        <div class="d-flex justify-content-center gap-3 flex-wrap">
+            <a href="/deploy" class="btn btn-purple btn-lg px-4">
                 <i class="fas fa-rocket me-2"></i>Get Started Free
             </a>
-            <a href="#" class="btn btn-outline-purple btn-lg" data-bs-toggle="modal" data-bs-target="#loginModal">
-                <i class="fas fa-sign-in-alt me-2"></i>Sign In
+            <a href="#how-it-works" class="btn btn-outline-cyan btn-lg px-4">
+                <i class="fas fa-play-circle me-2"></i>See How It Works
             </a>
         </div>
     </div>
 </section>
 
-<!-- Live Stats -->
-<section class="py-4">
+<!-- Live Stats Bar -->
+<section class="stats-bar py-3 border-y border-secondary">
     <div class="container">
-        <div class="row g-3 justify-content-center">
-            <div class="col-md-3 col-6">
-                <div class="stat-card">
-                    <div class="stat-number text-purple" id="statBots">{{ stats.get('total_bots', 0) }}</div>
-                    <div class="stat-label">Total Bots</div>
+        <div class="row text-center" id="home-stats">
+            <div class="col-md-4 col-4">
+                <div class="stat-item">
+                    <h3 class="text-purple fw-bold mb-0" id="stat-bots">--</h3>
+                    <small class="text-muted">Total Bots</small>
                 </div>
             </div>
-            <div class="col-md-3 col-6">
-                <div class="stat-card">
-                    <div class="stat-number text-green" id="statRunning">{{ stats.get('running_bots', 0) }}</div>
-                    <div class="stat-label">Running</div>
+            <div class="col-md-4 col-4">
+                <div class="stat-item">
+                    <h3 class="text-cyan fw-bold mb-0" id="stat-running">--</h3>
+                    <small class="text-muted">Running</small>
                 </div>
             </div>
-            <div class="col-md-3 col-6">
-                <div class="stat-card">
-                    <div class="stat-number text-cyan" id="statUsers">{{ stats.get('total_users', 0) }}</div>
-                    <div class="stat-label">Users</div>
+            <div class="col-md-4 col-4">
+                <div class="stat-item">
+                    <h3 class="text-green fw-bold mb-0" id="stat-users">--</h3>
+                    <small class="text-muted">Users</small>
                 </div>
             </div>
         </div>
@@ -52,30 +50,31 @@
 </section>
 
 <!-- How It Works -->
-<section class="py-5">
+<section id="how-it-works" class="py-5">
     <div class="container">
-        <h2 class="text-center mb-2 fw-bold">How It Works</h2>
-        <p class="text-center text-muted mb-5">Three simple steps to deploy your bot</p>
-        <div class="row how-it-works">
+        <h2 class="text-center fw-bold mb-5">
+            How It <span class="text-cyan">Works</span>
+        </h2>
+        <div class="row g-4">
             <div class="col-md-4">
-                <div class="step">
-                    <div class="step-number purple">1</div>
-                    <h5 class="fw-bold">Sign Up</h5>
-                    <p class="text-muted">Create your free account in seconds. No credit card needed.</p>
+                <div class="card bg-dark border-secondary h-100 text-center p-4 step-card">
+                    <div class="step-number text-purple display-6 fw-bold mb-3">1</div>
+                    <h4 class="text-white">Sign Up</h4>
+                    <p class="text-muted">Create a free account in seconds. No credit card required.</p>
                 </div>
             </div>
             <div class="col-md-4">
-                <div class="step">
-                    <div class="step-number cyan">2</div>
-                    <h5 class="fw-bold">Enter Credentials</h5>
-                    <p class="text-muted">Enter your Telegram API ID, hash, and phone number.</p>
+                <div class="card bg-dark border-secondary h-100 text-center p-4 step-card">
+                    <div class="step-number text-cyan display-6 fw-bold mb-3">2</div>
+                    <h4 class="text-white">Enter Credentials</h4>
+                    <p class="text-muted">Provide your Telegram API credentials and bot name.</p>
                 </div>
             </div>
             <div class="col-md-4">
-                <div class="step">
-                    <div class="step-number green">3</div>
-                    <h5 class="fw-bold">Click Deploy</h5>
-                    <p class="text-muted">Verify OTP and your bot is live. That's it!</p>
+                <div class="card bg-dark border-secondary h-100 text-center p-4 step-card">
+                    <div class="step-number text-green display-6 fw-bold mb-3">3</div>
+                    <h4 class="text-white">Click Deploy</h4>
+                    <p class="text-muted">We handle everything — your bot goes live instantly.</p>
                 </div>
             </div>
         </div>
@@ -83,75 +82,64 @@
 </section>
 
 <!-- Features -->
-<section class="py-5">
+<section class="py-5 border-y border-secondary">
     <div class="container">
-        <h2 class="text-center mb-2 fw-bold">Features</h2>
-        <p class="text-center text-muted mb-5">Everything you need for a powerful Telegram bot</p>
+        <h2 class="text-center fw-bold mb-5">
+            Features That <span class="text-purple">Matter</span>
+        </h2>
         <div class="row g-4">
             <div class="col-md-4 col-sm-6">
-                <div class="card card-dark h-100">
-                    <div class="card-body">
-                        <div class="card-icon purple">
-                            <i class="fas fa-rocket"></i>
-                        </div>
-                        <h5 class="card-title">One-Click Deploy</h5>
-                        <p class="card-text">No server setup required. Deploy your bot with a single click and have it running in minutes.</p>
+                <div class="card bg-dark border-secondary h-100 p-4 feature-card">
+                    <div class="feature-icon text-purple mb-3">
+                        <i class="fas fa-magic fa-2x"></i>
                     </div>
+                    <h5 class="text-white">One-Click Deploy</h5>
+                    <p class="text-muted mb-0">No servers to configure. Just enter credentials and your bot is live.</p>
                 </div>
             </div>
             <div class="col-md-4 col-sm-6">
-                <div class="card card-dark h-100">
-                    <div class="card-body">
-                        <div class="card-icon cyan">
-                            <i class="fas fa-download"></i>
-                        </div>
-                        <h5 class="card-title">Media Downloader</h5>
-                        <p class="card-text">Download videos, audio, and media from 1000+ platforms with yt-dlp integration.</p>
+                <div class="card bg-dark border-secondary h-100 p-4 feature-card">
+                    <div class="feature-icon text-cyan mb-3">
+                        <i class="fas fa-download fa-2x"></i>
                     </div>
+                    <h5 class="text-white">Media Downloader</h5>
+                    <p class="text-muted mb-0">Download videos, music, and files from 1000+ websites.</p>
                 </div>
             </div>
             <div class="col-md-4 col-sm-6">
-                <div class="card card-dark h-100">
-                    <div class="card-body">
-                        <div class="card-icon green">
-                            <i class="fas fa-shield-halved"></i>
-                        </div>
-                        <h5 class="card-title">Auto Mod</h5>
-                        <p class="card-text">Automatic moderation tools to keep your Telegram groups clean and safe.</p>
+                <div class="card bg-dark border-secondary h-100 p-4 feature-card">
+                    <div class="feature-icon text-purple mb-3">
+                        <i class="fas fa-shield-alt fa-2x"></i>
                     </div>
+                    <h5 class="text-white">Auto Mod</h5>
+                    <p class="text-muted mb-0">Automatically moderate your Telegram groups and channels.</p>
                 </div>
             </div>
             <div class="col-md-4 col-sm-6">
-                <div class="card card-dark h-100">
-                    <div class="card-body">
-                        <div class="card-icon purple">
-                            <i class="fas fa-eye"></i>
-                        </div>
-                        <h5 class="card-title">View-Once Saver</h5>
-                        <p class="card-text">Automatically save view-once media so you never lose important content.</p>
+                <div class="card bg-dark border-secondary h-100 p-4 feature-card">
+                    <div class="feature-icon text-cyan mb-3">
+                        <i class="fas fa-eye-slash fa-2x"></i>
                     </div>
+                    <h5 class="text-white">View-Once Saver</h5>
+                    <p class="text-muted mb-0">Save view-once photos and videos before they disappear.</p>
                 </div>
             </div>
             <div class="col-md-4 col-sm-6">
-                <div class="card card-dark h-100">
-                    <div class="card-body">
-                        <div class="card-icon cyan">
-                            <i class="fas fa-brain"></i>
-                        </div>
-                        <h5 class="card-title">GPT Chat</h5>
-                        <p class="card-text">Built-in AI chat powered by GPT. Smart conversations right in your Telegram bot.</p>
+                <div class="card bg-dark border-secondary h-100 p-4 feature-card">
+                    <div class="feature-icon text-green mb-3">
+                        <i class="fas fa-brain fa-2x"></i>
                     </div>
+                    <h5 class="text-white">GPT Chat</h5>
+                    <p class="text-muted mb-0">Built-in AI chat powered by GPT for intelligent conversations.</p>
                 </div>
             </div>
             <div class="col-md-4 col-sm-6">
-                <div class="card card-dark h-100">
-                    <div class="card-body">
-                        <div class="card-icon green">
-                            <i class="fas fa-clock"></i>
-                        </div>
-                        <h5 class="card-title">24/7 Uptime</h5>
-                        <p class="card-text">Your bot runs non-stop. Managed processes ensure maximum uptime and reliability.</p>
+                <div class="card bg-dark border-secondary h-100 p-4 feature-card">
+                    <div class="feature-icon text-green mb-3">
+                        <i class="fas fa-clock fa-2x"></i>
                     </div>
+                    <h5 class="text-white">24/7 Uptime</h5>
+                    <p class="text-muted mb-0">Your bot runs around the clock with automatic restarts.</p>
                 </div>
             </div>
         </div>
@@ -159,32 +147,31 @@
 </section>
 
 <!-- CTA -->
-<section class="py-5">
-    <div class="container text-center">
-        <div class="deploy-section" style="border-color: var(--purple); max-width: 700px; margin: 0 auto;">
-            <h3 class="fw-bold mb-3">Ready to Deploy?</h3>
-            <p class="text-muted mb-4">Join thousands of users running their Telegram bots on BotHub</p>
-            <a href="#" class="btn btn-purple btn-lg" data-bs-toggle="modal" data-bs-target="#signupModal">
-                <i class="fas fa-rocket me-2"></i>Get Started Free
-            </a>
-        </div>
+<section class="py-5 text-center">
+    <div class="container">
+        <h2 class="fw-bold mb-3">Ready to <span class="text-cyan">Launch</span>?</h2>
+        <p class="text-muted mb-4">Join thousands of users deploying Telegram bots with BotHub.</p>
+        <a href="/deploy" class="btn btn-purple btn-lg px-5">
+            <i class="fas fa-rocket me-2"></i>Deploy Your Bot Now
+        </a>
     </div>
 </section>
 {% endblock %}
 
 {% block scripts %}
 <script>
-    // Auto-refresh stats
-    setInterval(async () => {
+    async function loadStats() {
         try {
-            const res = await fetch('/api/stats');
-            const data = await res.json();
-            if (data.success) {
-                document.getElementById('statBots').textContent = data.stats.total_bots;
-                document.getElementById('statRunning').textContent = data.stats.running_bots;
-                document.getElementById('statUsers').textContent = data.stats.total_users;
+            const r = await fetch('/api/stats');
+            const d = await r.json();
+            if (d.ok) {
+                document.getElementById('stat-bots').textContent = d.total_bots;
+                document.getElementById('stat-running').textContent = d.running_bots;
+                document.getElementById('stat-users').textContent = d.total_users;
             }
         } catch(e) {}
-    }, 10000);
+    }
+    loadStats();
+    setInterval(loadStats, 15000);
 </script>
 {% endblock %}
